@@ -287,6 +287,15 @@ message Artifact {
   // The content of the artifact. Must contain at least one part.
   repeated Part parts = 4 [(google.api.field_behavior) = REQUIRED];
   // Optional. Metadata included with the artifact.
+  //
+  // In a `TaskArtifactUpdateEvent`, these are persistent updates to the
+  // artifact's metadata. When the event's `append` field is false, the
+  // artifact (including its metadata) replaces any previously stored
+  // artifact with the same ID. When `append` is true, the server MUST
+  // shallow-merge this metadata into the stored artifact's metadata and
+  // persist the result. Shallow merge means keys present in the update
+  // overwrite or add to the existing keys, while keys absent from the
+  // update are preserved.
   google.protobuf.Struct metadata = 5;
   // The URIs of extensions that are present or contributed to this Artifact.
   repeated string extensions = 6;
@@ -301,6 +310,12 @@ message TaskStatusUpdateEvent {
   // The new status of the task.
   TaskStatus status = 3 [(google.api.field_behavior) = REQUIRED];
   // Optional. Metadata associated with the task update.
+  //
+  // These are persistent updates to the task's root metadata. The server
+  // MUST shallow-merge this metadata into the task's `metadata` field and
+  // persist the result in the task store. Shallow merge means keys present
+  // in the update overwrite or add to the existing keys, while keys absent
+  // from the update are preserved.
   google.protobuf.Struct metadata = 4;
 }
 
@@ -318,6 +333,11 @@ message TaskArtifactUpdateEvent {
   // If true, this is the final chunk of the artifact.
   bool last_chunk = 5;
   // Optional. Metadata associated with the artifact update.
+  //
+  // This metadata is transient: it describes this particular update event
+  // only. The server MUST NOT persist it in the task store. Persistent
+  // changes to an artifact's metadata belong in the `artifact` field's
+  // `metadata`.
   google.protobuf.Struct metadata = 6;
 }
 
