@@ -72,6 +72,11 @@ exclude = [
     'https://codimite\.ai/',
     'github\.com/open-telemetry/opentelemetry-',
 
+    # Docs mounted from other repos exist only after scripts/mount_docs.py runs
+    # (docs/mounted/ is generated), so PR checks of the Markdown sources cannot
+    # resolve links to them. The scheduled job checks the built site instead.
+    'docs/mounted/',
+
     # Third-party README translation mirrors (currently unavailable)
     'openaitx\.github\.io',
 
