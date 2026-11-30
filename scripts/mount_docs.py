@@ -84,6 +84,41 @@ def load_manifest(path: Path) -> list[dict]:
     return entries
 
 
+class GitError(OSError):
+    """A git command failed. The message never contains credentials."""
+
+
+def run_git(args: list[str], env: dict[str, str], secrets: tuple[str, ...]) -> None:
+    """Run git and raise `GitError` with a redacted message on failure.
+
+    The command line is not put in the error text, and the captured output is
+    scrubbed of every secret value before it is shown.
+    """
+
+    def redact(text: str) -> str:
+        for secret in secrets:
+            text = text.replace(secret, '***')
+        return text
+
+    try:
+        subprocess.run(
+            ['git', *args],
+            check=True,
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+    except subprocess.CalledProcessError as err:
+        detail = redact((err.stderr or '').strip())
+        raise GitError(
+            f'git {args[0] if args[0] != "-C" else args[2]} failed '
+            f'(exit {err.returncode}): {detail}'
+        ) from None
+    except FileNotFoundError:
+        raise GitError('git executable not found') from None
+
+
 def clone(repo: str, ref: str, target: Path) -> None:
     token = (
         os.environ.get('DOCS_MOUNT_TOKEN')
@@ -92,29 +127,26 @@ def clone(repo: str, ref: str, target: Path) -> None:
     )
     url = f'https://github.com/{repo}.git'
     env = dict(os.environ, GIT_TERMINAL_PROMPT='0')
-    cmd = ['git']
+    secrets: tuple[str, ...] = ()
     if token:
-        # Pass the token via -c so it never lands in .git/config.
+        # Pass the token through the environment (needs git >= 2.31), so it
+        # is not in the process arguments and never lands in .git/config.
         basic = base64.b64encode(f'x-access-token:{token}'.encode()).decode()
-        cmd += ['-c', f'http.https://github.com/.extraheader=Authorization: Basic {basic}']
+        header = f'Authorization: Basic {basic}'
+        env.update(
+            GIT_CONFIG_COUNT='1',
+            GIT_CONFIG_KEY_0='http.https://github.com/.extraheader',
+            GIT_CONFIG_VALUE_0=header,
+        )
+        secrets = (token, basic, header)
     # Shallow fetch of an arbitrary ref (branch, tag or SHA).
     target.mkdir(parents=True)
-    subprocess.run([*cmd, 'init', '-q', str(target)], check=True, env=env)
-    subprocess.run(
-        [*cmd, '-C', str(target), 'remote', 'add', 'origin', url],
-        check=True,
-        env=env,
+    run_git(['init', '-q', str(target)], env, secrets)
+    run_git(['-C', str(target), 'remote', 'add', 'origin', url], env, secrets)
+    run_git(
+        ['-C', str(target), 'fetch', '-q', '--depth=1', 'origin', ref], env, secrets
     )
-    subprocess.run(
-        [*cmd, '-C', str(target), 'fetch', '-q', '--depth=1', 'origin', ref],
-        check=True,
-        env=env,
-    )
-    subprocess.run(
-        [*cmd, '-C', str(target), 'checkout', '-q', 'FETCH_HEAD'],
-        check=True,
-        env=env,
-    )
+    run_git(['-C', str(target), 'checkout', '-q', 'FETCH_HEAD'], env, secrets)
 
 
 def page_title(path: Path) -> str:
