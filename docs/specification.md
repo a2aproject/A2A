@@ -3247,7 +3247,7 @@ data: { /* StreamResponse object */ }
 ```
 
 **Referenced Objects:** [`StreamResponse`](#323-stream-response)
-Streaming responses are simple, linearly ordered sequences: first a `Task` (or single `Message`), then zero or more status or artifact update events until the task reaches a terminal state, at which point the stream closes. A non-terminal state, including an interrupted state (`TASK_STATE_INPUT_REQUIRED`, `TASK_STATE_AUTH_REQUIRED`), does not necessitate closing the stream (see [Send Streaming Message](#312-send-streaming-message)). Implementations SHOULD avoid re-ordering events and MAY optionally resend a final `Task` snapshot before closing.
+Streaming responses are simple, linearly ordered sequences: first a `Task` (or single `Message`), then zero or more status, artifact, or (for `A2A-Version: 1.1` or later) message update events until the task reaches a terminal state, at which point the stream closes. A non-terminal state, including an interrupted state (`TASK_STATE_INPUT_REQUIRED`, `TASK_STATE_AUTH_REQUIRED`), does not necessitate closing the stream (see [Send Streaming Message](#312-send-streaming-message)). Implementations SHOULD avoid re-ordering events and MAY optionally resend a final `Task` snapshot before closing.
 
 ## 12. Custom Binding Guidelines
 
