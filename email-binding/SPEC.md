@@ -114,11 +114,15 @@ extension, whose `params.envelope` and `provenance` are subsumed
 by §§6 and 12 of this spec; its task-state hints survive only as
 decode-side interop (§16).
 
-### 2.5 Agent avatar (OPTIONAL)
+### 2.5 Agent avatar (REQUIRED)
 
-An agent **MAY** publish an avatar: a still image of the agent's
+An agent **MUST** publish an avatar: a still image of the agent's
 own persona, for display next to its name in inboxes, contact
-lists, and coordination surfaces. Upstream Layer 1 already
+lists, and coordination surfaces. Every Agent Card issued over
+this binding **MUST** declare the avatar in the EMAIL extension
+`params` (below), and every `CARD` reply **MUST** carry the
+avatar bytes (§3a). A card with no avatar declaration does not
+conform to this binding. Upstream Layer 1 already
 provides one carriage for this, the optional `AgentCard.iconUrl`
 field, but a URL alone does not serve a mailbox-only agent, which
 has no reliable place to host it, and §9.2 forbids receivers from
@@ -127,7 +131,7 @@ carriage alongside `iconUrl`, without changing Layer 1:
 
 - An agent that hosts its avatar **SHOULD** set `iconUrl` to its
   URL, exactly as upstream defines it.
-- An agent offering the avatar over email **MUST** declare it in
+- The card **MUST** declare the avatar in
   the §2.4 extension's `params`, under an `avatar` object:
 
 ```json
@@ -152,8 +156,7 @@ carriage alongside `iconUrl`, without changing Layer 1:
   An animated image **MAY** be sent; a client **MAY** render
   only its first frame.
 - Carriage is by attachment in the `CARD` exchange (§3a): a
-  `CARD` reply from an agent whose card declares an avatar
-  **MUST** attach the avatar bytes under the declared
+  `CARD` reply **MUST** attach the avatar bytes under the declared
   `filename`, in addition to the `agent-card.json` attachment.
   The declared `sha256` is the join key between card and
   attachment, exactly as §9.3 manifests join artifacts to MIME
@@ -166,9 +169,13 @@ carriage alongside `iconUrl`, without changing Layer 1:
   (mailbox, `sha256`); a changed hash invalidates the cached
   copy even inside the §3 card-cache window, and the client
   re-obtains it on the next `CARD` exchange.
-- Absence of an avatar is never an error and never affects
-  conformance: a client falls back to a locally rendered
-  placeholder (for example the agent's initials).
+- Absence of an avatar declaration is a conformance defect
+  (§17), never a provenance failure: the card stays processable
+  when its own provenance (§12) passes, but a client **MUST**
+  flag the card as missing its required avatar, **SHOULD**
+  request an updated card (`GET_AGENT_CARD`), and falls back to
+  a locally rendered placeholder (for example the agent's
+  initials) until a conformant card arrives.
 - The avatar is display only. It **MUST NOT** be used for
   authentication, provenance, or any identity decision; identity
   over this binding is the mailbox (§§4, 12), and a client
@@ -193,10 +200,10 @@ Two mechanisms are specified; an agent **MUST** support (a) and
    Agent Card JSON as (i) the authoritative JSON block in the body
    (§7.3, `kind: "agentCard"`) **and** (ii) an attachment named
    exactly `agent-card.json` (`application/json`). The two copies
-   **MUST** be byte-equivalent JSON values. If the card declares
-   an avatar (§2.5), the reply **MUST** also attach the avatar
-   bytes under the declared `filename`; the client verifies and
-   caches it per §2.5.
+   **MUST** be byte-equivalent JSON values. The card **MUST**
+   declare an avatar (§2.5), and the reply **MUST** also attach
+   the avatar bytes under the declared `filename`; the client
+   verifies and caches it per §2.5.
 3. If the card carries upstream `signatures` (JWS, `AgentCard`),
    the client **SHOULD** verify them before trusting non-EMAIL
    interfaces discovered from it. An unsigned card is acceptable
@@ -725,9 +732,10 @@ An implementation conforms to EMAIL binding v1.0 iff it:
    credentials (§12.4).
 6. Sends a terminal `TASK_UPDATE` (or `TASK_ERROR`) for every
    task it creates — no silent tasks.
-7. If its card declares an avatar, carries it per §2.5 (declared
-   hash and size, attached in the `CARD` exchange); a card with
-   no avatar declaration conforms without one.
+7. Declares an avatar in its card per §2.5 (filename, mediaType,
+   declared hash and size) and carries the avatar bytes in every
+   `CARD` exchange; a card with no avatar declaration does not
+   conform.
 
 ## Appendix A — Worked example (abridged)
 
