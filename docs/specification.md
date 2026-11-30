@@ -607,7 +607,7 @@ This allows clients to avoid repeated unconditional polling while still working 
 ```http
 GET /tasks/task-abc?currentGeneration=3 HTTP/1.1
 Host: agent.example.com
-A2A-Version: 1.0
+A2A-Version: 1.1
 ```
 
 The server returns when the task's `generation` exceeds `3`, or on timeout.
