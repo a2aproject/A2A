@@ -3,7 +3,9 @@
 
 Reads `.mkdocs/mounts.yml`, shallow-clones each repo, copies its docs into
 `docs/mounted/<mount_path>/` and writes `.mkdocs/.mounted-nav.json`, which
-`.mkdocs/hooks.py` merges into the MkDocs nav.
+`.mkdocs/hooks.py` merges into the MkDocs nav. Files listed in `extra_paths`
+are copied to `.mkdocs/mounted-src/<name>/`, which the hook adds to the
+snippet search path, so pages can include code from outside `source_dir`.
 
 Usage:
     scripts/mount_docs.py                       # mount everything in the manifest
@@ -36,6 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / '.mkdocs' / 'mounts.yml'
 DEST = ROOT / 'docs' / 'mounted'
 NAV_FILE = ROOT / '.mkdocs' / '.mounted-nav.json'
+SRC_DEST = ROOT / '.mkdocs' / 'mounted-src'
 DEFAULT_SECTION = 'Resources'
 NAME_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]*$')
 REPO_RE = re.compile(r'^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$')
@@ -71,6 +74,11 @@ def load_manifest(path: Path) -> list[dict]:
             raise ValueError(f'{name}: invalid ref')
         safe_relpath(entry.get('mount_path', ''), f'{name}: mount_path')
         safe_relpath(entry.get('source_dir', 'docs'), f'{name}: source_dir')
+        extra = entry.get('extra_paths') or []
+        if not isinstance(extra, list):
+            raise ValueError(f'{name}: extra_paths must be a list')
+        for item in extra:
+            safe_relpath(str(item), f'{name}: extra_paths entry')
         if not entry.get('nav_title'):
             raise ValueError(f'{name}: nav_title is required')
     return entries
@@ -167,6 +175,26 @@ def copy_docs(src: Path, dest: Path) -> None:
             path.unlink()
 
 
+def copy_extra_paths(entry: dict, repo_root: Path) -> None:
+    """Copy files listed in `extra_paths` (for snippets) out of the checkout."""
+    extra = entry.get('extra_paths') or []
+    if not extra:
+        return
+    dest_root = SRC_DEST / entry['name']
+    shutil.rmtree(dest_root, ignore_errors=True)
+    for item in extra:
+        rel = safe_relpath(str(item), 'extra_paths entry')
+        src = repo_root / rel
+        if src.is_symlink() or not src.exists():
+            raise FileNotFoundError(f"{entry['name']}: extra path not found: {rel}")
+        target = dest_root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if src.is_dir():
+            copy_docs(src, target)
+        else:
+            shutil.copyfile(src, target)
+
+
 def mount_entry(entry: dict, local: Path | None) -> dict:
     name = entry['name']
     mount_path = safe_relpath(entry['mount_path'], 'mount_path')
@@ -176,23 +204,30 @@ def mount_entry(entry: dict, local: Path | None) -> dict:
     with tempfile.TemporaryDirectory() as tmp:
         if local is not None:
             src = local
+            # `local` points at the docs dir; walk up to the repo root.
+            repo_root = local
+            for _ in source_dir.parts:
+                repo_root = repo_root.parent
             log(f'{name}: using local docs at {src}')
         else:
             checkout = Path(tmp) / 'repo'
             ref = str(entry.get('ref', 'main'))
             log(f"{name}: fetching {entry['repo']}@{ref}")
             clone(entry['repo'], ref, checkout)
+            repo_root = checkout
             src = checkout / source_dir
         if not src.is_dir():
             raise FileNotFoundError(f'{name}: source directory not found: {src}')
         copy_docs(src, dest)
+        copy_extra_paths(entry, repo_root)
 
     prefix = f'mounted/{mount_path.as_posix()}'
     mount_conf = dest / '.mount.yml'
-    nav = None
+    # The manifest nav wins over the repo's own `.mount.yml`.
+    nav = entry.get('nav')
     if mount_conf.is_file():
         conf = yaml.safe_load(mount_conf.read_text(encoding='utf-8')) or {}
-        nav = conf.get('nav')
+        nav = nav or conf.get('nav')
         mount_conf.unlink()
     nav = prefix_nav(nav, prefix) if nav else auto_nav(dest, prefix)
     if not nav:
@@ -202,11 +237,13 @@ def mount_entry(entry: dict, local: Path | None) -> dict:
         'section': entry.get('nav_section', DEFAULT_SECTION),
         'title': entry['nav_title'],
         'nav': nav,
+        'snippet_base': f'.mkdocs/mounted-src/{name}' if entry.get('extra_paths') else None,
     }
 
 
 def clean() -> None:
     shutil.rmtree(DEST, ignore_errors=True)
+    shutil.rmtree(SRC_DEST, ignore_errors=True)
     NAV_FILE.unlink(missing_ok=True)
 
 
@@ -249,6 +286,7 @@ def main() -> int:
             nav_entries.append(mount_entry(entry, locals_.get(entry['name'])))
         except (subprocess.CalledProcessError, OSError, ValueError) as err:
             shutil.rmtree(DEST / entry['mount_path'], ignore_errors=True)
+            shutil.rmtree(SRC_DEST / entry['name'], ignore_errors=True)
             if entry.get('required', False):
                 log(f"ERROR {entry['name']}: {err}")
                 failed = True
