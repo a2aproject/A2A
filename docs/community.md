@@ -64,6 +64,7 @@ These agentic frameworks have built-in A2A integration, making it easy to get st
 - [CUGA](https://github.com/cuga-project/cuga-agent/tree/main/docs/examples/a2a_two_cuga)
 - [Hector](https://github.com/verikod/hector)
 - [Heym](https://heym.run/docs/reference/a2a)
+- [Kaiban Distributed](https://github.com/andreibesleaga/kaiban-distributed#a2a-protocol-agent-to-agent)
 - [LangGraph](https://docs.langchain.com/langsmith/server-a2a)
 - [LiteLLM](https://docs.litellm.ai/docs/a2a)
 - [Microsoft Agent Framework](https://learn.microsoft.com/en-us/agent-framework/user-guide/agents/agent-types/a2a-agent)
