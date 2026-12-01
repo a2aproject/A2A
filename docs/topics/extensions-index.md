@@ -51,6 +51,6 @@ Experimental extensions incubate under `a2aproject` with the `experimental-ext-*
 
 ## Proposing or Updating an Entry
 
-- **Propose a new extension or binding**: Follow the [Proposal Phase](extension-and-binding-governance.md#proposal-phase) by opening an issue in `a2aproject/A2A`. Browse active proposals with the [`extension-proposal` label](https://github.com/a2aproject/A2A/issues?q=is%3Aissue+is%3Aopen+label%3Aextension-proposal).
+- **Propose a new extension or binding**: Follow the [Proposal Phase](extension-and-binding-governance.md#proposal-phase) by opening an issue in `a2aproject/A2A`. Browse active proposals with the [`extension-proposal` label](https://github.com/a2aproject/A2A/labels/extension-proposal).
 - **Graduate an experimental repository**: Open a [Graduation Proposal](extension-and-binding-governance.md#graduation-to-official-status) issue in `a2aproject/A2A` for a TSC vote.
 - **Update this index**: Open a pull request updating `docs/topics/extensions-index.md` when an `a2aproject` extension or custom protocol binding repository is created, promoted to Official status, or archived.
