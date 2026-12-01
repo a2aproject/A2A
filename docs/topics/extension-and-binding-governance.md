@@ -125,10 +125,11 @@ To graduate an experimental extension or binding to official status:
     - The TSC may request revisions before a final vote
 4. **Acceptance**:
     - (Extensions) The repository is renamed from `experimental-ext-*` to
-        `ext-*`; documentation is added to the A2A website's extensions page
+        `ext-*`; documentation is added to the
+        [A2A Extensions Index](extensions-index.md)
     - (Custom Protocol Bindings) The repository is renamed from
-        `experimental-cpb-*` to `cpb-*`; documentation is added to the A2A
-        website's custom protocol bindings page
+        `experimental-cpb-*` to `cpb-*`; documentation is added to the
+        [A2A Extensions Index](extensions-index.md#custom-protocol-bindings)
 
 ### Official Iteration
 

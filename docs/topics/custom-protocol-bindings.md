@@ -141,4 +141,5 @@ protocol bindings.
 For the full governance process—including tiers, lifecycle, SDK support, and
 legal requirements—see the
 [Extension and Protocol Binding Governance](extension-and-binding-governance.md)
-page.
+page. To browse custom protocol bindings hosted under `a2aproject`, see the
+[A2A Extensions Index](extensions-index.md#custom-protocol-bindings).

@@ -44,6 +44,8 @@ However, some foreseeable applications include:
 
 ## List of Example Extensions
 
+The following illustrative examples live in `a2aproject/a2a-samples`. For official and experimental extensions governed under `a2aproject`, see the [A2A Extensions Index](extensions-index.md).
+
 | Extension | Description |
 | :-------- | :------------ |
 | [Secure Passport Extension](https://github.com/a2aproject/a2a-samples/tree/main/extensions/secure-passport) | Adds a trusted, contextual layer for immediate personalization and reduced overhead (v1). |
@@ -71,7 +73,8 @@ extensions use `experimental-ext-`).
 For the full governance process—including tiers, lifecycle, SDK support, and
 legal requirements—see the
 [Extension and Protocol Binding Governance](extension-and-binding-governance.md)
-page.
+page. To browse extensions currently hosted under `a2aproject`, see the
+[A2A Extensions Index](extensions-index.md).
 
 ## Limitations
 
