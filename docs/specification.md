@@ -174,6 +174,8 @@ The primary operation for initiating agent interactions. Clients send a message 
 - [`ContentTypeNotSupportedError`](#332-error-handling): A Media Type provided in the request's message parts is not supported by the agent.
 - [`UnsupportedOperationError`](#332-error-handling): Messages sent to Tasks that are in a terminal state (`TASK_STATE_COMPLETED`, `TASK_STATE_FAILED`, `TASK_STATE_CANCELED`, `TASK_STATE_REJECTED`) cannot accept further messages.
 - [`TaskNotFoundError`](#332-error-handling): The task ID does not exist or is not accessible.
+- [`TaskGenerationMismatchError`](#332-error-handling): The request continues an existing task, and `ifGenerationMatch` in the request's [`SendMessageConfiguration`](#322-sendmessageconfiguration) does not match the task's current `generation`.
+- [`UnsupportedOperationError`](#332-error-handling): The request includes `artifactUpdates`, but the agent does not accept client-written artifacts (see [Capability Validation](#334-capability-validation)).
 
 **Behavior:**
 
@@ -200,6 +202,8 @@ Similar to Send Message but with real-time streaming of updates during processin
 - [`UnsupportedOperationError`](#332-error-handling): Messages sent to Tasks that are in a terminal state (`TASK_STATE_COMPLETED`, `TASK_STATE_FAILED`, `TASK_STATE_CANCELED`, `TASK_STATE_REJECTED`) cannot accept further messages.
 - [`ContentTypeNotSupportedError`](#332-error-handling): A Media Type provided in the request's message parts is not supported by the agent.
 - [`TaskNotFoundError`](#332-error-handling): The task ID does not exist or is not accessible.
+- [`TaskGenerationMismatchError`](#332-error-handling): The request continues an existing task, and `ifGenerationMatch` in the request's [`SendMessageConfiguration`](#322-sendmessageconfiguration) does not match the task's current `generation`.
+- [`UnsupportedOperationError`](#332-error-handling): The request includes `artifactUpdates`, but the agent does not accept client-written artifacts (see [Capability Validation](#334-capability-validation)).
 
 **Behavior:**
 
