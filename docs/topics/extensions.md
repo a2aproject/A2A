@@ -44,13 +44,13 @@ However, some foreseeable applications include:
 
 ## List of Example Extensions
 
-The following illustrative examples live in `a2aproject/a2a-samples`. For official and experimental extensions governed under `a2aproject`, see the [A2A Extensions Index](extensions-index.md).
+The following illustrative examples live in `a2aproject/a2a-samples`. For official, experimental, and independent extensions, see the [A2A Extensions List](extensions-list.md).
 
 | Extension | Description |
 | :-------- | :------------ |
 | [Secure Passport Extension](https://github.com/a2aproject/a2a-samples/tree/main/extensions/secure-passport) | Adds a trusted, contextual layer for immediate personalization and reduced overhead (v1). |
 | [Hello World or Timestamp Extension](https://github.com/a2aproject/a2a-samples/tree/main/extensions/timestamp) | A simple extension demonstrating how to augment base A2A types by adding timestamps to the `metadata` field of `Message` and `Artifact` objects (v1). |
-| [Traceability Extension](https://github.com/a2aproject/a2a-samples/tree/main/samples/python/extensions/traceability) | Explore the Python implementation and basic usage of the Traceability Extension (v1). |
+| [Traceability Extension](https://github.com/a2aproject/a2a-samples/tree/main/extensions/traceability) | Explore the specification and Python implementation of the Traceability Extension (v1). |
 | [Agent Gateway Protocol (AGP) Extension](https://github.com/a2aproject/a2a-samples/tree/main/extensions/agp) | A Core Protocol Layer or Routing Extension that introduces Autonomous Squads (ASq) and routes Intent payloads based on declared Capabilities, enhancing scalability (v1). |
 
 ## Extension Governance
@@ -73,8 +73,8 @@ extensions use `experimental-ext-`).
 For the full governance process—including tiers, lifecycle, SDK support, and
 legal requirements—see the
 [Extension and Protocol Binding Governance](extension-and-binding-governance.md)
-page. To browse extensions currently hosted under `a2aproject`, see the
-[A2A Extensions Index](extensions-index.md).
+page. To browse official, experimental, example, and independent extensions, see
+the [A2A Extensions List](extensions-list.md).
 
 ## Limitations
 
