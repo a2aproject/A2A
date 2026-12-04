@@ -14,6 +14,9 @@ A2A. The following do not qualify:
   extensions in a GitHub issue instead.
 - Landing pages that require a login before anyone can see the services.
 
+> [!WARNING]
+> We run automated link checks and regular cleanups. Dead, expired, or non-working URLs will be removed without notice.
+
 ## Steps
 
 1. Fork [a2aproject/A2A](https://github.com/a2aproject/A2A) and create a branch.
