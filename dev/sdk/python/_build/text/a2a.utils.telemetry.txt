@@ -21,19 +21,22 @@ attribute setting via an *attribute_extractor* callback. - Automatic
 recording of exceptions and setting of span status. - Selective method
 tracing in classes using include/exclude lists.
 
-Configuration: - Environment Variable Control: OpenTelemetry
-instrumentation can be
+Configuration: - Environment Variable Control: this legacy
+instrumentation is deprecated in
 
-   disabled using the *OTEL_INSTRUMENTATION_A2A_SDK_ENABLED*
-   environment variable.
+   favor of *a2a.plugins.otel.OpenTelemetryPlugin*. It is controlled
+   by the *OTEL_INSTRUMENTATION_A2A_SDK_ENABLED* environment variable.
 
-   * Default: *true* (tracing enabled when OpenTelemetry is installed)
+   * Default: *true* (tracing enabled when OpenTelemetry is
+     installed), which emits a *DeprecationWarning*
 
    * To disable: Set *OTEL_INSTRUMENTATION_A2A_SDK_ENABLED=false*
 
    * Case insensitive: 'true', 'True', 'TRUE' all enable tracing
 
    * Any other value disables tracing and logs a debug message
+
+   * Constructing *OpenTelemetryPlugin* turns it off for the process
 
 Usage:
    For a single function: >>``<<>>`<<python from your_module import

@@ -1,0 +1,52 @@
+a2a.plugins.otel.plugin module
+******************************
+
+The OpenTelemetry plugin.
+
+class a2a.plugins.otel.plugin.OpenTelemetryPlugin(tracer_provider: TracerProvider | None = None)
+
+   Bases: "CompletePlugin"
+
+   Reports A2A client and server calls as OpenTelemetry spans.
+
+   Register it before creating clients and request handlers:
+
+      from a2a import plugins
+      from a2a.plugins.otel import OpenTelemetryPlugin
+
+      plugins.set_global(plugins.sequential(OpenTelemetryPlugin()))
+
+   The application configures the OpenTelemetry SDK and its exporter;
+   this plugin only creates spans. Set "A2A_OTEL_PLUGIN_ENABLED=false"
+   to turn it into a no-op without removing it.
+
+   Experimental: this API may change or be removed in any release,
+   without a deprecation period.
+
+   async after_client_request(response: ClientResponse) -> None
+
+      Records what the response carries, and ends the span when final.
+
+   async after_handler_run(response: ServerResponse) -> None
+
+      Records what the handler returned, and ends the span when final.
+
+   async before_client_request(request: ClientRequest) -> None
+
+      Starts the client span and propagates it to the agent.
+
+   async before_handler_run(request: ServerRequest) -> None
+
+      Enriches the transport's server span, or starts one if none.
+
+   name = 'opentelemetry'
+
+      Name used in logs.
+
+   async wrap_client_call(request: ClientRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs the call with the span current, so transport spans nest.
+
+   async wrap_server_call(request: ServerRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs the handler with the plugin's own span current.

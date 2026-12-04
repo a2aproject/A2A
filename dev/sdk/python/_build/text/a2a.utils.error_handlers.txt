@@ -18,12 +18,39 @@ a2a.utils.error_handlers.build_rest_error_payload(error: Exception) -> dict[str,
    Returns:
       A dict with the error payload in the standard REST error format.
 
-a2a.utils.error_handlers.rest_error_handler(func: Callable[[...], Awaitable[Response]]) -> Callable[[...], Awaitable[Response]]
+a2a.utils.error_handlers.rest_error_handler(func: Callable[[...], Awaitable[Response]] | None = None, *, media_type: str = 'application/json') -> Callable
 
    Decorator to catch A2AError and map it to an appropriate
    JSONResponse.
 
-a2a.utils.error_handlers.rest_stream_error_handler(func: Callable[[...], Coroutine[Any, Any, Any]]) -> Callable[[...], Coroutine[Any, Any, Any]]
+   Use it as "@rest_error_handler", or as
+   "@rest_error_handler(media_type=...)" to set the error Content-
+   Type.
+
+   Parameters:
+      * **func** -- The handler to wrap. None when called with
+        arguments only.
+
+      * **media_type** -- The Content-Type of the error response.
+
+   Returns:
+      The wrapped handler, or a partial decorator if "func" is None.
+
+a2a.utils.error_handlers.rest_stream_error_handler(func: Callable[[...], Coroutine[Any, Any, Any]] | None = None, *, media_type: str = 'application/json') -> Callable
 
    Decorator to catch A2AError for a streaming method. Maps
    synchronous errors to JSONResponse and logs streaming errors.
+
+   Use it as "@rest_stream_error_handler", or as
+   "@rest_stream_error_handler(media_type=...)" to set the error
+   Content-Type.
+
+   Parameters:
+      * **func** -- The handler to wrap. None when called with
+        arguments only.
+
+      * **media_type** -- The Content-Type of a synchronous error
+        response.
+
+   Returns:
+      The wrapped handler, or a partial decorator if "func" is None.

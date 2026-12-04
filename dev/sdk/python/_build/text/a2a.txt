@@ -395,6 +395,14 @@ Subpackages
 
 * a2a.plugins package
 
+  * Subpackages
+
+    * a2a.plugins.otel package
+
+      * Submodules
+
+      * Module contents
+
   * Submodules
 
     * a2a.plugins.base module
@@ -449,6 +457,8 @@ Subpackages
 
       * "ClientPlugin.before_client_request()"
 
+      * "ClientPlugin.wrap_client_call()"
+
     * "ClientRequest"
 
       * "ClientRequest.method"
@@ -459,9 +469,13 @@ Subpackages
 
       * "ClientRequest.context"
 
+      * "ClientRequest.interface"
+
       * "ClientRequest.agent_card"
 
       * "ClientRequest.context"
+
+      * "ClientRequest.interface"
 
       * "ClientRequest.method"
 
@@ -611,11 +625,17 @@ Subpackages
 
       * "SequentialPluginManager.plugins"
 
+      * "SequentialPluginManager.wrap_client_call()"
+
+      * "SequentialPluginManager.wrap_server_call()"
+
     * "ServerPlugin"
 
       * "ServerPlugin.after_handler_run()"
 
       * "ServerPlugin.before_handler_run()"
+
+      * "ServerPlugin.wrap_server_call()"
 
     * "ServerRequest"
 
@@ -1114,6 +1134,14 @@ Subpackages
       * "UnsupportedOperationError"
 
       * "VersionNotSupportedError"
+
+    * a2a.utils.experimental module
+
+      * "experimental()"
+
+    * a2a.utils.extension_validator module
+
+      * "validate_required_extensions()"
 
     * a2a.utils.grpc_status module
 

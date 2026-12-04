@@ -2,6 +2,36 @@ a2a.plugins package
 *******************
 
 
+Subpackages
+===========
+
+* a2a.plugins.otel package
+
+  * Submodules
+
+    * a2a.plugins.otel.plugin module
+
+      * "OpenTelemetryPlugin"
+
+  * Module contents
+
+    * "OpenTelemetryPlugin"
+
+      * "OpenTelemetryPlugin.after_client_request()"
+
+      * "OpenTelemetryPlugin.after_handler_run()"
+
+      * "OpenTelemetryPlugin.before_client_request()"
+
+      * "OpenTelemetryPlugin.before_handler_run()"
+
+      * "OpenTelemetryPlugin.name"
+
+      * "OpenTelemetryPlugin.wrap_client_call()"
+
+      * "OpenTelemetryPlugin.wrap_server_call()"
+
+
 Submodules
 ==========
 
@@ -12,6 +42,8 @@ Submodules
     * "ClientPlugin.after_client_request()"
 
     * "ClientPlugin.before_client_request()"
+
+    * "ClientPlugin.wrap_client_call()"
 
   * "CompletePlugin"
 
@@ -38,6 +70,8 @@ Submodules
     * "ServerPlugin.after_handler_run()"
 
     * "ServerPlugin.before_handler_run()"
+
+    * "ServerPlugin.wrap_server_call()"
 
   * "TaskObserverPlugin"
 
@@ -95,6 +129,10 @@ Submodules
 
     * "SequentialPluginManager.plugins"
 
+    * "SequentialPluginManager.wrap_client_call()"
+
+    * "SequentialPluginManager.wrap_server_call()"
+
   * "get_global()"
 
   * "sequential()"
@@ -113,9 +151,13 @@ Submodules
 
     * "ClientRequest.context"
 
+    * "ClientRequest.interface"
+
     * "ClientRequest.agent_card"
 
     * "ClientRequest.context"
+
+    * "ClientRequest.interface"
 
     * "ClientRequest.method"
 
@@ -298,7 +340,11 @@ class a2a.plugins.ClientPlugin
 
       Called before the request is sent. Raise to cancel it.
 
-class a2a.plugins.ClientRequest(method: str, payload: Any, agent_card: AgentCard, context: ClientCallContext)
+   async wrap_client_call(request: ClientRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs around each call the client makes for a request.
+
+class a2a.plugins.ClientRequest(method: str, payload: Any, agent_card: AgentCard, context: ClientCallContext, interface: AgentInterface | None = None)
 
    Bases: "object"
 
@@ -334,9 +380,18 @@ class a2a.plugins.ClientRequest(method: str, payload: Any, agent_card: AgentCard
       Type:
          ClientCallContext
 
+   interface
+
+      The Agent Card interface the client selected.
+
+      Type:
+         AgentInterface | None
+
    agent_card: AgentCard
 
    context: ClientCallContext
+
+   interface: AgentInterface | None = None
 
    method: str
 
@@ -624,6 +679,9 @@ class a2a.plugins.SequentialPluginManager(*plugins: Plugin)
    * Observer hooks ("on_*") run in registration order. Their
      exceptions are logged and swallowed.
 
+   * "wrap_*_call" hooks nest: the first registered plugin is the
+     outermost. Their exceptions propagate.
+
    async after_client_request(response: ClientResponse) -> None
 
       Called with the result, per stream event, and at the end.
@@ -703,6 +761,14 @@ class a2a.plugins.SequentialPluginManager(*plugins: Plugin)
 
       The registered plugins, in registration order.
 
+   async wrap_client_call(request: ClientRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs around each call the client makes for a request.
+
+   async wrap_server_call(request: ServerRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs around each call the handler makes for a request.
+
 class a2a.plugins.ServerPlugin
 
    Bases: "Plugin"
@@ -720,6 +786,10 @@ class a2a.plugins.ServerPlugin
 
       Raise to reject the request; the exception is returned to the
       caller.
+
+   async wrap_server_call(request: ServerRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs around each call the handler makes for a request.
 
 class a2a.plugins.ServerRequest(method: str, payload: Any, context: ServerCallContext, agent_card: AgentCard | None = None)
 

@@ -7,7 +7,7 @@ Hooks return "None". Per-call state lives in "context.state" (server
 and client) or "PushRequest.state" (push), which the SDK passes
 unchanged from a before-hook to the matching after-hook.
 
-class a2a.plugins.types.ClientRequest(method: str, payload: Any, agent_card: AgentCard, context: ClientCallContext)
+class a2a.plugins.types.ClientRequest(method: str, payload: Any, agent_card: AgentCard, context: ClientCallContext, interface: AgentInterface | None = None)
 
    Bases: "object"
 
@@ -43,9 +43,18 @@ class a2a.plugins.types.ClientRequest(method: str, payload: Any, agent_card: Age
       Type:
          ClientCallContext
 
+   interface
+
+      The Agent Card interface the client selected.
+
+      Type:
+         AgentInterface | None
+
    agent_card: AgentCard
 
    context: ClientCallContext
+
+   interface: AgentInterface | None = None
 
    method: str
 

@@ -65,3 +65,8 @@ a2a.server.routes.common.create_event_source_response(content: Any, shutdown_gra
 a2a.server.routes.common.serialize_list_tasks_response(response: ListTasksResponse, include_artifacts: bool) -> dict[str, Any]
 
    Serializes a ListTasks response according to artifact semantics.
+
+   The pagination fields are always printed. Each task is serialized
+   the same way as "GetTask", so unset nested fields (such as an empty
+   "history") stay omitted; only "artifacts" follows
+   "include_artifacts".

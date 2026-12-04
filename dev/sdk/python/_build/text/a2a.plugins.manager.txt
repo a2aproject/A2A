@@ -54,6 +54,9 @@ class a2a.plugins.manager.SequentialPluginManager(*plugins: Plugin)
    * Observer hooks ("on_*") run in registration order. Their
      exceptions are logged and swallowed.
 
+   * "wrap_*_call" hooks nest: the first registered plugin is the
+     outermost. Their exceptions propagate.
+
    async after_client_request(response: ClientResponse) -> None
 
       Called with the result, per stream event, and at the end.
@@ -132,6 +135,14 @@ class a2a.plugins.manager.SequentialPluginManager(*plugins: Plugin)
    property plugins: tuple[Plugin, ...]
 
       The registered plugins, in registration order.
+
+   async wrap_client_call(request: ClientRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs around each call the client makes for a request.
+
+   async wrap_server_call(request: ServerRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs around each call the handler makes for a request.
 
 a2a.plugins.manager.get_global() -> PluginManager
 

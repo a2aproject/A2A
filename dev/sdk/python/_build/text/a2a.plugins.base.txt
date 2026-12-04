@@ -8,7 +8,8 @@ hooks it uses; every base method is a no-op.
 
 Interceptor hooks ("before_*") may modify their argument or reject the
 call by raising. Exceptions from "after_*" and observer hooks ("on_*")
-are logged and swallowed by the plugin manager.
+are logged and swallowed by the plugin manager. "wrap_*_call" hooks
+wrap the call itself, so their exceptions propagate to the caller.
 
 class a2a.plugins.base.ClientPlugin
 
@@ -23,6 +24,10 @@ class a2a.plugins.base.ClientPlugin
    async before_client_request(request: ClientRequest) -> None
 
       Called before the request is sent. Raise to cancel it.
+
+   async wrap_client_call(request: ClientRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs around each call the client makes for a request.
 
 class a2a.plugins.base.CompletePlugin
 
@@ -97,6 +102,10 @@ class a2a.plugins.base.ServerPlugin
 
       Raise to reject the request; the exception is returned to the
       caller.
+
+   async wrap_server_call(request: ServerRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs around each call the handler makes for a request.
 
 class a2a.plugins.base.TaskObserverPlugin
 

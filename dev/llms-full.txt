@@ -315,6 +315,8 @@ The documentation source lives in <https://github.com/a2aproject/A2A>.
 - sdk/python/a2a.migrations.versions.txt
 - sdk/python/a2a.plugins.base.txt
 - sdk/python/a2a.plugins.manager.txt
+- sdk/python/a2a.plugins.otel.plugin.txt
+- sdk/python/a2a.plugins.otel.txt
 - sdk/python/a2a.plugins.txt
 - sdk/python/a2a.plugins.types.txt
 - sdk/python/a2a.server.agent_execution.active_task.txt
@@ -377,6 +379,8 @@ The documentation source lives in <https://github.com/a2aproject/A2A>.
 - sdk/python/a2a.utils.constants.txt
 - sdk/python/a2a.utils.error_handlers.txt
 - sdk/python/a2a.utils.errors.txt
+- sdk/python/a2a.utils.experimental.txt
+- sdk/python/a2a.utils.extension_validator.txt
 - sdk/python/a2a.utils.grpc_status.txt
 - sdk/python/a2a.utils.input_mode_validator.txt
 - sdk/python/a2a.utils.json_utils.txt
@@ -8885,7 +8889,7 @@ class a2a.client.auth.InMemoryContextCredentialStore
 a2a.client.base_client module
 *****************************
 
-class a2a.client.base_client.BaseClient(card: AgentCard, config: ClientConfig, transport: ClientTransport, interceptors: list[ClientCallInterceptor], *, plugins: PluginManager | None = None)
+class a2a.client.base_client.BaseClient(card: AgentCard, config: ClientConfig, transport: ClientTransport, interceptors: list[ClientCallInterceptor], *, interface: AgentInterface | None = None, plugins: PluginManager | None = None)
 
    Bases: "Client"
 
@@ -8893,7 +8897,8 @@ class a2a.client.base_client.BaseClient(card: AgentCard, config: ClientConfig, t
    independent logic.
 
    Client plugin hooks run around every call: "before_client_request"
-   before the interceptors, "after_client_request" after them.
+   before the interceptors, "after_client_request" after them, and
+   "wrap_client_call"
 
    async cancel_task(request: CancelTaskRequest, *, context: ClientCallContext | None = None) -> Task
 
@@ -10679,7 +10684,7 @@ class a2a.client.AuthInterceptor(credential_service: CredentialService)
       Applies authentication headers to the request if credentials are
       available.
 
-class a2a.client.BaseClient(card: AgentCard, config: ClientConfig, transport: ClientTransport, interceptors: list[ClientCallInterceptor], *, plugins: PluginManager | None = None)
+class a2a.client.BaseClient(card: AgentCard, config: ClientConfig, transport: ClientTransport, interceptors: list[ClientCallInterceptor], *, interface: AgentInterface | None = None, plugins: PluginManager | None = None)
 
    Bases: "Client"
 
@@ -10687,7 +10692,8 @@ class a2a.client.BaseClient(card: AgentCard, config: ClientConfig, transport: Cl
    independent logic.
 
    Client plugin hooks run around every call: "before_client_request"
-   before the interceptors, "after_client_request" after them.
+   before the interceptors, "after_client_request" after them, and
+   "wrap_client_call"
 
    async cancel_task(request: CancelTaskRequest, *, context: ClientCallContext | None = None) -> Task
 
@@ -12326,7 +12332,7 @@ class a2a.compat.v0_3.proto_utils.FromProto
 
    classmethod push_notification_config(config: PushNotificationConfig) -> PushNotificationConfig
 
-   classmethod role(role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446c3fa4e0>) -> Role
+   classmethod role(role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c649034b90>) -> Role
 
    classmethod security(security: list[Security] | None) -> list[dict[str, list[str]]] | None
 
@@ -12352,7 +12358,7 @@ class a2a.compat.v0_3.proto_utils.FromProto
 
    classmethod task_query_params(request: GetTaskRequest) -> TaskQueryParams
 
-   classmethod task_state(state: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446c3fa3f0>) -> TaskState
+   classmethod task_state(state: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c649034aa0>) -> TaskState
 
    classmethod task_status(status: TaskStatus) -> TaskStatus
 
@@ -12396,7 +12402,7 @@ class a2a.compat.v0_3.proto_utils.ToProto
 
    classmethod push_notification_config(config: PushNotificationConfig) -> PushNotificationConfig
 
-   classmethod role(role: Role) -> <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446c3fa4e0>
+   classmethod role(role: Role) -> <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c649034b90>
 
    classmethod security(security: list[dict[str, list[str]]] | None) -> list[Security] | None
 
@@ -12416,7 +12422,7 @@ class a2a.compat.v0_3.proto_utils.ToProto
 
    classmethod task_push_notification_config(config: TaskPushNotificationConfig) -> TaskPushNotificationConfig
 
-   classmethod task_state(state: TaskState) -> <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446c3fa3f0>
+   classmethod task_state(state: TaskState) -> <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c649034aa0>
 
    classmethod task_status(status: TaskStatus) -> TaskStatus
 
@@ -16914,7 +16920,7 @@ a2a.helpers.proto_helpers.new_data_artifact_update_event(task_id: str, context_i
    Returns:
       A TaskArtifactUpdateEvent with a single data artifact.
 
-a2a.helpers.proto_helpers.new_data_message(data: Any, media_type: str | None = None, context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446ecc1a50> = 2) -> Message
+a2a.helpers.proto_helpers.new_data_message(data: Any, media_type: str | None = None, context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c64c5e4550> = 2) -> Message
 
    Creates a new message containing a single data Part.
 
@@ -16955,7 +16961,7 @@ a2a.helpers.proto_helpers.new_data_part(data: Any, media_type: str | None = None
    Returns:
       A Part with the data field set.
 
-a2a.helpers.proto_helpers.new_message(parts: list[~a2a_pb2.Part], context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446ecc1a50> = 2) -> Message
+a2a.helpers.proto_helpers.new_message(parts: list[~a2a_pb2.Part], context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c64c5e4550> = 2) -> Message
 
    Creates a new message containing a list of Parts.
 
@@ -17008,7 +17014,7 @@ a2a.helpers.proto_helpers.new_raw_artifact_update_event(task_id: str, context_id
    Returns:
       A TaskArtifactUpdateEvent with a single raw artifact.
 
-a2a.helpers.proto_helpers.new_raw_message(raw: bytes, media_type: str | None = None, filename: str | None = None, context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446ecc1a50> = 2) -> Message
+a2a.helpers.proto_helpers.new_raw_message(raw: bytes, media_type: str | None = None, filename: str | None = None, context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c64c5e4550> = 2) -> Message
 
    Creates a new message containing a single raw bytes Part.
 
@@ -17043,7 +17049,7 @@ a2a.helpers.proto_helpers.new_raw_part(raw: bytes, media_type: str | None = None
    Returns:
       A Part with the raw field set.
 
-a2a.helpers.proto_helpers.new_task(task_id: str, context_id: str, state: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446edb8250>, artifacts: list[Artifact] | None = None, history: list[Message] | None = None) -> Task
+a2a.helpers.proto_helpers.new_task(task_id: str, context_id: str, state: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c64c5e4350>, artifacts: list[Artifact] | None = None, history: list[Message] | None = None) -> Task
 
    Creates a Task object with a specified status.
 
@@ -17059,7 +17065,7 @@ a2a.helpers.proto_helpers.new_text_artifact_update_event(task_id: str, context_i
 
    Creates a TaskArtifactUpdateEvent with a single text artifact.
 
-a2a.helpers.proto_helpers.new_text_message(text: str, media_type: str | None = None, context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446ecc1a50> = 2) -> Message
+a2a.helpers.proto_helpers.new_text_message(text: str, media_type: str | None = None, context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c64c5e4550> = 2) -> Message
 
    Creates a new message containing a single text Part.
 
@@ -17076,7 +17082,7 @@ a2a.helpers.proto_helpers.new_text_part(text: str, media_type: str | None = None
    Returns:
       A Part with the text field set.
 
-a2a.helpers.proto_helpers.new_text_status_update_event(task_id: str, context_id: str, state: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446edb8250>, text: str) -> TaskStatusUpdateEvent
+a2a.helpers.proto_helpers.new_text_status_update_event(task_id: str, context_id: str, state: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c64c5e4350>, text: str) -> TaskStatusUpdateEvent
 
    Creates a TaskStatusUpdateEvent with a single text message.
 
@@ -17128,7 +17134,7 @@ a2a.helpers.proto_helpers.new_url_artifact_update_event(task_id: str, context_id
    Returns:
       A TaskArtifactUpdateEvent with a single URL artifact.
 
-a2a.helpers.proto_helpers.new_url_message(url: str, media_type: str | None = None, filename: str | None = None, context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446ecc1a50> = 2) -> Message
+a2a.helpers.proto_helpers.new_url_message(url: str, media_type: str | None = None, filename: str | None = None, context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c64c5e4550> = 2) -> Message
 
    Creates a new message containing a single URL Part.
 
@@ -17353,7 +17359,7 @@ a2a.helpers.new_data_artifact_update_event(task_id: str, context_id: str, name: 
    Returns:
       A TaskArtifactUpdateEvent with a single data artifact.
 
-a2a.helpers.new_data_message(data: Any, media_type: str | None = None, context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446ecc1a50> = 2) -> Message
+a2a.helpers.new_data_message(data: Any, media_type: str | None = None, context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c64c5e4550> = 2) -> Message
 
    Creates a new message containing a single data Part.
 
@@ -17394,7 +17400,7 @@ a2a.helpers.new_data_part(data: Any, media_type: str | None = None) -> Part
    Returns:
       A Part with the data field set.
 
-a2a.helpers.new_message(parts: list[~a2a_pb2.Part], context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446ecc1a50> = 2) -> Message
+a2a.helpers.new_message(parts: list[~a2a_pb2.Part], context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c64c5e4550> = 2) -> Message
 
    Creates a new message containing a list of Parts.
 
@@ -17447,7 +17453,7 @@ a2a.helpers.new_raw_artifact_update_event(task_id: str, context_id: str, name: s
    Returns:
       A TaskArtifactUpdateEvent with a single raw artifact.
 
-a2a.helpers.new_raw_message(raw: bytes, media_type: str | None = None, filename: str | None = None, context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446ecc1a50> = 2) -> Message
+a2a.helpers.new_raw_message(raw: bytes, media_type: str | None = None, filename: str | None = None, context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c64c5e4550> = 2) -> Message
 
    Creates a new message containing a single raw bytes Part.
 
@@ -17482,7 +17488,7 @@ a2a.helpers.new_raw_part(raw: bytes, media_type: str | None = None, filename: st
    Returns:
       A Part with the raw field set.
 
-a2a.helpers.new_task(task_id: str, context_id: str, state: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446edb8250>, artifacts: list[Artifact] | None = None, history: list[Message] | None = None) -> Task
+a2a.helpers.new_task(task_id: str, context_id: str, state: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c64c5e4350>, artifacts: list[Artifact] | None = None, history: list[Message] | None = None) -> Task
 
    Creates a Task object with a specified status.
 
@@ -17498,7 +17504,7 @@ a2a.helpers.new_text_artifact_update_event(task_id: str, context_id: str, name: 
 
    Creates a TaskArtifactUpdateEvent with a single text artifact.
 
-a2a.helpers.new_text_message(text: str, media_type: str | None = None, context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446ecc1a50> = 2) -> Message
+a2a.helpers.new_text_message(text: str, media_type: str | None = None, context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c64c5e4550> = 2) -> Message
 
    Creates a new message containing a single text Part.
 
@@ -17515,7 +17521,7 @@ a2a.helpers.new_text_part(text: str, media_type: str | None = None) -> Part
    Returns:
       A Part with the text field set.
 
-a2a.helpers.new_text_status_update_event(task_id: str, context_id: str, state: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446edb8250>, text: str) -> TaskStatusUpdateEvent
+a2a.helpers.new_text_status_update_event(task_id: str, context_id: str, state: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c64c5e4350>, text: str) -> TaskStatusUpdateEvent
 
    Creates a TaskStatusUpdateEvent with a single text message.
 
@@ -17567,7 +17573,7 @@ a2a.helpers.new_url_artifact_update_event(task_id: str, context_id: str, name: s
    Returns:
       A TaskArtifactUpdateEvent with a single URL artifact.
 
-a2a.helpers.new_url_message(url: str, media_type: str | None = None, filename: str | None = None, context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446ecc1a50> = 2) -> Message
+a2a.helpers.new_url_message(url: str, media_type: str | None = None, filename: str | None = None, context_id: str | None = None, task_id: str | None = None, role: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c64c5e4550> = 2) -> Message
 
    Creates a new message containing a single URL Part.
 
@@ -17808,7 +17814,8 @@ hooks it uses; every base method is a no-op.
 
 Interceptor hooks ("before_*") may modify their argument or reject the
 call by raising. Exceptions from "after_*" and observer hooks ("on_*")
-are logged and swallowed by the plugin manager.
+are logged and swallowed by the plugin manager. "wrap_*_call" hooks
+wrap the call itself, so their exceptions propagate to the caller.
 
 class a2a.plugins.base.ClientPlugin
 
@@ -17823,6 +17830,10 @@ class a2a.plugins.base.ClientPlugin
    async before_client_request(request: ClientRequest) -> None
 
       Called before the request is sent. Raise to cancel it.
+
+   async wrap_client_call(request: ClientRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs around each call the client makes for a request.
 
 class a2a.plugins.base.CompletePlugin
 
@@ -17898,6 +17909,10 @@ class a2a.plugins.base.ServerPlugin
       Raise to reject the request; the exception is returned to the
       caller.
 
+   async wrap_server_call(request: ServerRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs around each call the handler makes for a request.
+
 class a2a.plugins.base.TaskObserverPlugin
 
    Bases: "Plugin"
@@ -17965,6 +17980,9 @@ class a2a.plugins.manager.SequentialPluginManager(*plugins: Plugin)
 
    * Observer hooks ("on_*") run in registration order. Their
      exceptions are logged and swallowed.
+
+   * "wrap_*_call" hooks nest: the first registered plugin is the
+     outermost. Their exceptions propagate.
 
    async after_client_request(response: ClientResponse) -> None
 
@@ -18045,6 +18063,14 @@ class a2a.plugins.manager.SequentialPluginManager(*plugins: Plugin)
 
       The registered plugins, in registration order.
 
+   async wrap_client_call(request: ClientRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs around each call the client makes for a request.
+
+   async wrap_server_call(request: ServerRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs around each call the handler makes for a request.
+
 a2a.plugins.manager.get_global() -> PluginManager
 
    Returns the global manager. Empty unless *set_global* was called.
@@ -18063,9 +18089,182 @@ a2a.plugins.manager.set_global(manager: PluginManager) -> None
    startup, before creating them.
 </file>
 
+<file path="sdk/python/a2a.plugins.otel.plugin.txt">
+a2a.plugins.otel.plugin module
+******************************
+
+The OpenTelemetry plugin.
+
+class a2a.plugins.otel.plugin.OpenTelemetryPlugin(tracer_provider: TracerProvider | None = None)
+
+   Bases: "CompletePlugin"
+
+   Reports A2A client and server calls as OpenTelemetry spans.
+
+   Register it before creating clients and request handlers:
+
+      from a2a import plugins
+      from a2a.plugins.otel import OpenTelemetryPlugin
+
+      plugins.set_global(plugins.sequential(OpenTelemetryPlugin()))
+
+   The application configures the OpenTelemetry SDK and its exporter;
+   this plugin only creates spans. Set "A2A_OTEL_PLUGIN_ENABLED=false"
+   to turn it into a no-op without removing it.
+
+   Experimental: this API may change or be removed in any release,
+   without a deprecation period.
+
+   async after_client_request(response: ClientResponse) -> None
+
+      Records what the response carries, and ends the span when final.
+
+   async after_handler_run(response: ServerResponse) -> None
+
+      Records what the handler returned, and ends the span when final.
+
+   async before_client_request(request: ClientRequest) -> None
+
+      Starts the client span and propagates it to the agent.
+
+   async before_handler_run(request: ServerRequest) -> None
+
+      Enriches the transport's server span, or starts one if none.
+
+   name = 'opentelemetry'
+
+      Name used in logs.
+
+   async wrap_client_call(request: ClientRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs the call with the span current, so transport spans nest.
+
+   async wrap_server_call(request: ServerRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs the handler with the plugin's own span current.
+</file>
+
+<file path="sdk/python/a2a.plugins.otel.txt">
+a2a.plugins.otel package
+************************
+
+
+Submodules
+==========
+
+* a2a.plugins.otel.plugin module
+
+  * "OpenTelemetryPlugin"
+
+    * "OpenTelemetryPlugin.after_client_request()"
+
+    * "OpenTelemetryPlugin.after_handler_run()"
+
+    * "OpenTelemetryPlugin.before_client_request()"
+
+    * "OpenTelemetryPlugin.before_handler_run()"
+
+    * "OpenTelemetryPlugin.name"
+
+    * "OpenTelemetryPlugin.wrap_client_call()"
+
+    * "OpenTelemetryPlugin.wrap_server_call()"
+
+
+Module contents
+===============
+
+OpenTelemetry instrumentation for the A2A SDK.
+
+Importing this package requires the "telemetry" extra:
+
+   pip install "a2a-sdk[telemetry]"
+
+*a2a.plugins* does not import it, so installs without that extra are
+unaffected.
+
+class a2a.plugins.otel.OpenTelemetryPlugin(tracer_provider: TracerProvider | None = None)
+
+   Bases: "CompletePlugin"
+
+   Reports A2A client and server calls as OpenTelemetry spans.
+
+   Register it before creating clients and request handlers:
+
+      from a2a import plugins
+      from a2a.plugins.otel import OpenTelemetryPlugin
+
+      plugins.set_global(plugins.sequential(OpenTelemetryPlugin()))
+
+   The application configures the OpenTelemetry SDK and its exporter;
+   this plugin only creates spans. Set "A2A_OTEL_PLUGIN_ENABLED=false"
+   to turn it into a no-op without removing it.
+
+   Experimental: this API may change or be removed in any release,
+   without a deprecation period.
+
+   async after_client_request(response: ClientResponse) -> None
+
+      Records what the response carries, and ends the span when final.
+
+   async after_handler_run(response: ServerResponse) -> None
+
+      Records what the handler returned, and ends the span when final.
+
+   async before_client_request(request: ClientRequest) -> None
+
+      Starts the client span and propagates it to the agent.
+
+   async before_handler_run(request: ServerRequest) -> None
+
+      Enriches the transport's server span, or starts one if none.
+
+   name = 'opentelemetry'
+
+      Name used in logs.
+
+   async wrap_client_call(request: ClientRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs the call with the span current, so transport spans nest.
+
+   async wrap_server_call(request: ServerRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs the handler with the plugin's own span current.
+</file>
+
 <file path="sdk/python/a2a.plugins.txt">
 a2a.plugins package
 *******************
+
+
+Subpackages
+===========
+
+* a2a.plugins.otel package
+
+  * Submodules
+
+    * a2a.plugins.otel.plugin module
+
+      * "OpenTelemetryPlugin"
+
+  * Module contents
+
+    * "OpenTelemetryPlugin"
+
+      * "OpenTelemetryPlugin.after_client_request()"
+
+      * "OpenTelemetryPlugin.after_handler_run()"
+
+      * "OpenTelemetryPlugin.before_client_request()"
+
+      * "OpenTelemetryPlugin.before_handler_run()"
+
+      * "OpenTelemetryPlugin.name"
+
+      * "OpenTelemetryPlugin.wrap_client_call()"
+
+      * "OpenTelemetryPlugin.wrap_server_call()"
 
 
 Submodules
@@ -18078,6 +18277,8 @@ Submodules
     * "ClientPlugin.after_client_request()"
 
     * "ClientPlugin.before_client_request()"
+
+    * "ClientPlugin.wrap_client_call()"
 
   * "CompletePlugin"
 
@@ -18104,6 +18305,8 @@ Submodules
     * "ServerPlugin.after_handler_run()"
 
     * "ServerPlugin.before_handler_run()"
+
+    * "ServerPlugin.wrap_server_call()"
 
   * "TaskObserverPlugin"
 
@@ -18161,6 +18364,10 @@ Submodules
 
     * "SequentialPluginManager.plugins"
 
+    * "SequentialPluginManager.wrap_client_call()"
+
+    * "SequentialPluginManager.wrap_server_call()"
+
   * "get_global()"
 
   * "sequential()"
@@ -18179,9 +18386,13 @@ Submodules
 
     * "ClientRequest.context"
 
+    * "ClientRequest.interface"
+
     * "ClientRequest.agent_card"
 
     * "ClientRequest.context"
+
+    * "ClientRequest.interface"
 
     * "ClientRequest.method"
 
@@ -18364,7 +18575,11 @@ class a2a.plugins.ClientPlugin
 
       Called before the request is sent. Raise to cancel it.
 
-class a2a.plugins.ClientRequest(method: str, payload: Any, agent_card: AgentCard, context: ClientCallContext)
+   async wrap_client_call(request: ClientRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs around each call the client makes for a request.
+
+class a2a.plugins.ClientRequest(method: str, payload: Any, agent_card: AgentCard, context: ClientCallContext, interface: AgentInterface | None = None)
 
    Bases: "object"
 
@@ -18400,9 +18615,18 @@ class a2a.plugins.ClientRequest(method: str, payload: Any, agent_card: AgentCard
       Type:
          ClientCallContext
 
+   interface
+
+      The Agent Card interface the client selected.
+
+      Type:
+         AgentInterface | None
+
    agent_card: AgentCard
 
    context: ClientCallContext
+
+   interface: AgentInterface | None = None
 
    method: str
 
@@ -18690,6 +18914,9 @@ class a2a.plugins.SequentialPluginManager(*plugins: Plugin)
    * Observer hooks ("on_*") run in registration order. Their
      exceptions are logged and swallowed.
 
+   * "wrap_*_call" hooks nest: the first registered plugin is the
+     outermost. Their exceptions propagate.
+
    async after_client_request(response: ClientResponse) -> None
 
       Called with the result, per stream event, and at the end.
@@ -18769,6 +18996,14 @@ class a2a.plugins.SequentialPluginManager(*plugins: Plugin)
 
       The registered plugins, in registration order.
 
+   async wrap_client_call(request: ClientRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs around each call the client makes for a request.
+
+   async wrap_server_call(request: ServerRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs around each call the handler makes for a request.
+
 class a2a.plugins.ServerPlugin
 
    Bases: "Plugin"
@@ -18786,6 +19021,10 @@ class a2a.plugins.ServerPlugin
 
       Raise to reject the request; the exception is returned to the
       caller.
+
+   async wrap_server_call(request: ServerRequest, call: Callable[[], Awaitable[Any]]) -> Any
+
+      Runs around each call the handler makes for a request.
 
 class a2a.plugins.ServerRequest(method: str, payload: Any, context: ServerCallContext, agent_card: AgentCard | None = None)
 
@@ -19000,7 +19239,7 @@ Hooks return "None". Per-call state lives in "context.state" (server
 and client) or "PushRequest.state" (push), which the SDK passes
 unchanged from a before-hook to the matching after-hook.
 
-class a2a.plugins.types.ClientRequest(method: str, payload: Any, agent_card: AgentCard, context: ClientCallContext)
+class a2a.plugins.types.ClientRequest(method: str, payload: Any, agent_card: AgentCard, context: ClientCallContext, interface: AgentInterface | None = None)
 
    Bases: "object"
 
@@ -19036,9 +19275,18 @@ class a2a.plugins.types.ClientRequest(method: str, payload: Any, agent_card: Age
       Type:
          ClientCallContext
 
+   interface
+
+      The Agent Card interface the client selected.
+
+      Type:
+         AgentInterface | None
+
    agent_card: AgentCard
 
    context: ClientCallContext
+
+   interface: AgentInterface | None = None
 
    method: str
 
@@ -21901,7 +22149,7 @@ a2a.server.owner_resolver.resolve_user_scope(context: ServerCallContext) -> str
 a2a.server.request_handlers.default_request_handler module
 **********************************************************
 
-class a2a.server.request_handlers.default_request_handler.LegacyRequestHandler(agent_executor: AgentExecutor, task_store: TaskStore, agent_card: AgentCard, queue_manager: QueueManager | None = None, push_config_store: PushNotificationConfigStore | None = None, push_sender: PushNotificationSender | None = None, request_context_builder: RequestContextBuilder | None = None, extended_agent_card: AgentCard | None = None, extended_card_modifier: Callable[[AgentCard, ServerCallContext], Awaitable[AgentCard]] | None = None, push_url_validator: Callable[[str], Awaitable[bool]] | None = None, validate_input_modes: bool = False)
+class a2a.server.request_handlers.default_request_handler.LegacyRequestHandler(agent_executor: AgentExecutor, task_store: TaskStore, agent_card: AgentCard, queue_manager: QueueManager | None = None, push_config_store: PushNotificationConfigStore | None = None, push_sender: PushNotificationSender | None = None, request_context_builder: RequestContextBuilder | None = None, extended_agent_card: AgentCard | None = None, extended_card_modifier: Callable[[AgentCard, ServerCallContext], Awaitable[AgentCard]] | None = None, push_url_validator: Callable[[str], Awaitable[bool]] | None = None, validate_input_modes: bool = False, validate_required_extensions: bool = False)
 
    Bases: "RequestHandler"
 
@@ -21981,7 +22229,7 @@ class a2a.server.request_handlers.default_request_handler.LegacyRequestHandler(a
 a2a.server.request_handlers.default_request_handler_v2 module
 *************************************************************
 
-class a2a.server.request_handlers.default_request_handler_v2.DefaultRequestHandlerV2(agent_executor: AgentExecutor, task_store: TaskStore | VersionedTaskStore, agent_card: AgentCard, queue_manager: Any | None = None, push_config_store: PushNotificationConfigStore | None = None, push_sender: PushNotificationSender | None = None, request_context_builder: RequestContextBuilder | None = None, extended_agent_card: AgentCard | None = None, extended_card_modifier: Callable[[AgentCard, ServerCallContext], Awaitable[AgentCard]] | None = None, push_url_validator: Callable[[str], Awaitable[bool]] | None = None, validate_input_modes: bool = False, event_stream: TaskEventStream | None = None, interrupted_task_timeout: float | None = None, plugins: PluginManager | None = None)
+class a2a.server.request_handlers.default_request_handler_v2.DefaultRequestHandlerV2(agent_executor: AgentExecutor, task_store: TaskStore | VersionedTaskStore, agent_card: AgentCard, queue_manager: Any | None = None, push_config_store: PushNotificationConfigStore | None = None, push_sender: PushNotificationSender | None = None, request_context_builder: RequestContextBuilder | None = None, extended_agent_card: AgentCard | None = None, extended_card_modifier: Callable[[AgentCard, ServerCallContext], Awaitable[AgentCard]] | None = None, push_url_validator: Callable[[str], Awaitable[bool]] | None = None, validate_input_modes: bool = False, event_stream: TaskEventStream | None = None, interrupted_task_timeout: float | None = None, plugins: PluginManager | None = None, validate_required_extensions: bool = False)
 
    Bases: "RequestHandler"
 
@@ -22726,7 +22974,7 @@ a2a.server.request_handlers.DefaultRequestHandler
 
    alias of "DefaultRequestHandlerV2"
 
-class a2a.server.request_handlers.DefaultRequestHandlerV2(agent_executor: AgentExecutor, task_store: TaskStore | VersionedTaskStore, agent_card: AgentCard, queue_manager: Any | None = None, push_config_store: PushNotificationConfigStore | None = None, push_sender: PushNotificationSender | None = None, request_context_builder: RequestContextBuilder | None = None, extended_agent_card: AgentCard | None = None, extended_card_modifier: Callable[[AgentCard, ServerCallContext], Awaitable[AgentCard]] | None = None, push_url_validator: Callable[[str], Awaitable[bool]] | None = None, validate_input_modes: bool = False, event_stream: TaskEventStream | None = None, interrupted_task_timeout: float | None = None, plugins: PluginManager | None = None)
+class a2a.server.request_handlers.DefaultRequestHandlerV2(agent_executor: AgentExecutor, task_store: TaskStore | VersionedTaskStore, agent_card: AgentCard, queue_manager: Any | None = None, push_config_store: PushNotificationConfigStore | None = None, push_sender: PushNotificationSender | None = None, request_context_builder: RequestContextBuilder | None = None, extended_agent_card: AgentCard | None = None, extended_card_modifier: Callable[[AgentCard, ServerCallContext], Awaitable[AgentCard]] | None = None, push_url_validator: Callable[[str], Awaitable[bool]] | None = None, validate_input_modes: bool = False, event_stream: TaskEventStream | None = None, interrupted_task_timeout: float | None = None, plugins: PluginManager | None = None, validate_required_extensions: bool = False)
 
    Bases: "RequestHandler"
 
@@ -22988,7 +23236,7 @@ class a2a.server.request_handlers.GrpcServerCallContextBuilder
 
       Builds a ServerCallContext from a gRPC ServicerContext.
 
-class a2a.server.request_handlers.LegacyRequestHandler(agent_executor: AgentExecutor, task_store: TaskStore, agent_card: AgentCard, queue_manager: QueueManager | None = None, push_config_store: PushNotificationConfigStore | None = None, push_sender: PushNotificationSender | None = None, request_context_builder: RequestContextBuilder | None = None, extended_agent_card: AgentCard | None = None, extended_card_modifier: Callable[[AgentCard, ServerCallContext], Awaitable[AgentCard]] | None = None, push_url_validator: Callable[[str], Awaitable[bool]] | None = None, validate_input_modes: bool = False)
+class a2a.server.request_handlers.LegacyRequestHandler(agent_executor: AgentExecutor, task_store: TaskStore, agent_card: AgentCard, queue_manager: QueueManager | None = None, push_config_store: PushNotificationConfigStore | None = None, push_sender: PushNotificationSender | None = None, request_context_builder: RequestContextBuilder | None = None, extended_agent_card: AgentCard | None = None, extended_card_modifier: Callable[[AgentCard, ServerCallContext], Awaitable[AgentCard]] | None = None, push_url_validator: Callable[[str], Awaitable[bool]] | None = None, validate_input_modes: bool = False, validate_required_extensions: bool = False)
 
    Bases: "RequestHandler"
 
@@ -23371,6 +23619,11 @@ a2a.server.routes.common.create_event_source_response(content: Any, shutdown_gra
 a2a.server.routes.common.serialize_list_tasks_response(response: ListTasksResponse, include_artifacts: bool) -> dict[str, Any]
 
    Serializes a ListTasks response according to artifact semantics.
+
+   The pagination fields are always printed. Each task is serialized
+   the same way as "GetTask", so unset nested fields (such as an empty
+   "history") stay omitted; only "artifacts" follows
+   "include_artifacts".
 </file>
 
 <file path="sdk/python/a2a.server.routes.fastapi_routes.txt">
@@ -24473,7 +24726,7 @@ class a2a.server.tasks.task_updater.TaskUpdater(event_queue: EventQueue, task_id
 
       Marks the task as submitted and publishes a status update.
 
-   async update_status(state: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446edb8250>, message: Message | None = None, timestamp: str | None = None, metadata: dict[str, ~typing.Any] | None=None) -> None
+   async update_status(state: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c64c5e4350>, message: Message | None = None, timestamp: str | None = None, metadata: dict[str, ~typing.Any] | None=None) -> None
 
       Updates the status of the task and publishes a
       *TaskStatusUpdateEvent*.
@@ -25254,7 +25507,7 @@ class a2a.server.tasks.TaskUpdater(event_queue: EventQueue, task_id: str, contex
 
       Marks the task as submitted and publishes a status update.
 
-   async update_status(state: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x79446edb8250>, message: Message | None = None, timestamp: str | None = None, metadata: dict[str, ~typing.Any] | None=None) -> None
+   async update_status(state: <google.protobuf.internal.enum_type_wrapper.EnumTypeWrapper object at 0x77c64c5e4350>, message: Message | None = None, timestamp: str | None = None, metadata: dict[str, ~typing.Any] | None=None) -> None
 
       Updates the status of the task and publishes a
       *TaskStatusUpdateEvent*.
@@ -26629,6 +26882,14 @@ Subpackages
 
 * a2a.plugins package
 
+  * Subpackages
+
+    * a2a.plugins.otel package
+
+      * Submodules
+
+      * Module contents
+
   * Submodules
 
     * a2a.plugins.base module
@@ -26683,6 +26944,8 @@ Subpackages
 
       * "ClientPlugin.before_client_request()"
 
+      * "ClientPlugin.wrap_client_call()"
+
     * "ClientRequest"
 
       * "ClientRequest.method"
@@ -26693,9 +26956,13 @@ Subpackages
 
       * "ClientRequest.context"
 
+      * "ClientRequest.interface"
+
       * "ClientRequest.agent_card"
 
       * "ClientRequest.context"
+
+      * "ClientRequest.interface"
 
       * "ClientRequest.method"
 
@@ -26845,11 +27112,17 @@ Subpackages
 
       * "SequentialPluginManager.plugins"
 
+      * "SequentialPluginManager.wrap_client_call()"
+
+      * "SequentialPluginManager.wrap_server_call()"
+
     * "ServerPlugin"
 
       * "ServerPlugin.after_handler_run()"
 
       * "ServerPlugin.before_handler_run()"
+
+      * "ServerPlugin.wrap_server_call()"
 
     * "ServerRequest"
 
@@ -27348,6 +27621,14 @@ Subpackages
       * "UnsupportedOperationError"
 
       * "VersionNotSupportedError"
+
+    * a2a.utils.experimental module
+
+      * "experimental()"
+
+    * a2a.utils.extension_validator module
+
+      * "validate_required_extensions()"
 
     * a2a.utils.grpc_status module
 
@@ -28110,15 +28391,42 @@ a2a.utils.error_handlers.build_rest_error_payload(error: Exception) -> dict[str,
    Returns:
       A dict with the error payload in the standard REST error format.
 
-a2a.utils.error_handlers.rest_error_handler(func: Callable[[...], Awaitable[Response]]) -> Callable[[...], Awaitable[Response]]
+a2a.utils.error_handlers.rest_error_handler(func: Callable[[...], Awaitable[Response]] | None = None, *, media_type: str = 'application/json') -> Callable
 
    Decorator to catch A2AError and map it to an appropriate
    JSONResponse.
 
-a2a.utils.error_handlers.rest_stream_error_handler(func: Callable[[...], Coroutine[Any, Any, Any]]) -> Callable[[...], Coroutine[Any, Any, Any]]
+   Use it as "@rest_error_handler", or as
+   "@rest_error_handler(media_type=...)" to set the error Content-
+   Type.
+
+   Parameters:
+      * **func** -- The handler to wrap. None when called with
+        arguments only.
+
+      * **media_type** -- The Content-Type of the error response.
+
+   Returns:
+      The wrapped handler, or a partial decorator if "func" is None.
+
+a2a.utils.error_handlers.rest_stream_error_handler(func: Callable[[...], Coroutine[Any, Any, Any]] | None = None, *, media_type: str = 'application/json') -> Callable
 
    Decorator to catch A2AError for a streaming method. Maps
    synchronous errors to JSONResponse and logs streaming errors.
+
+   Use it as "@rest_stream_error_handler", or as
+   "@rest_stream_error_handler(media_type=...)" to set the error
+   Content-Type.
+
+   Parameters:
+      * **func** -- The handler to wrap. None when called with
+        arguments only.
+
+      * **media_type** -- The Content-Type of a synchronous error
+        response.
+
+   Returns:
+      The wrapped handler, or a partial decorator if "func" is None.
 </file>
 
 <file path="sdk/python/a2a.utils.errors.txt">
@@ -28244,6 +28552,34 @@ exception a2a.utils.errors.VersionNotSupportedError(message: str | None = None, 
    Exception raised when the requested version is not supported.
 
    message: str = 'Version not supported'
+</file>
+
+<file path="sdk/python/a2a.utils.experimental.txt">
+a2a.utils.experimental module
+*****************************
+
+Marks APIs that may change without a deprecation period.
+
+a2a.utils.experimental.experimental(obj: _T) -> _T
+
+   Marks a class or function as experimental, leaving it unchanged.
+</file>
+
+<file path="sdk/python/a2a.utils.extension_validator.txt">
+a2a.utils.extension_validator module
+************************************
+
+Shared policy for checking a request against an agent's required
+extensions.
+
+a2a.utils.extension_validator.validate_required_extensions(requested_extensions: set[str], agent_card: AgentCard) -> None
+
+   Rejects a request that does not declare every required extension.
+
+   An extension the card marks *required* must appear in the URIs the
+   client sent in the *A2A-Extensions* header, or the agent MUST
+   answer with *ExtensionSupportRequiredError* (spec section 3.3.4).
+   URIs are compared exactly.
 </file>
 
 <file path="sdk/python/a2a.utils.grpc_status.txt">
@@ -28724,19 +29060,22 @@ attribute setting via an *attribute_extractor* callback. - Automatic
 recording of exceptions and setting of span status. - Selective method
 tracing in classes using include/exclude lists.
 
-Configuration: - Environment Variable Control: OpenTelemetry
-instrumentation can be
+Configuration: - Environment Variable Control: this legacy
+instrumentation is deprecated in
 
-   disabled using the *OTEL_INSTRUMENTATION_A2A_SDK_ENABLED*
-   environment variable.
+   favor of *a2a.plugins.otel.OpenTelemetryPlugin*. It is controlled
+   by the *OTEL_INSTRUMENTATION_A2A_SDK_ENABLED* environment variable.
 
-   * Default: *true* (tracing enabled when OpenTelemetry is installed)
+   * Default: *true* (tracing enabled when OpenTelemetry is
+     installed), which emits a *DeprecationWarning*
 
    * To disable: Set *OTEL_INSTRUMENTATION_A2A_SDK_ENABLED=false*
 
    * Case insensitive: 'true', 'True', 'TRUE' all enable tracing
 
    * Any other value disables tracing and logs a debug message
+
+   * Constructing *OpenTelemetryPlugin* turns it off for the process
 
 Usage:
    For a single function: >>``<<>>`<<python from your_module import
@@ -28891,6 +29230,14 @@ Submodules
   * "VersionNotSupportedError"
 
     * "VersionNotSupportedError.message"
+
+* a2a.utils.experimental module
+
+  * "experimental()"
+
+* a2a.utils.extension_validator module
+
+  * "validate_required_extensions()"
 
 * a2a.utils.grpc_status module
 
@@ -29171,6 +29518,8 @@ a2a
       * Module contents
 
     * a2a.plugins package
+
+      * Subpackages
 
       * Submodules
 

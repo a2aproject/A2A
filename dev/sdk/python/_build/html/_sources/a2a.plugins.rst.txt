@@ -1,6 +1,14 @@
 a2a.plugins package
 ===================
 
+Subpackages
+-----------
+
+.. toctree::
+   :maxdepth: 4
+
+   a2a.plugins.otel
+
 Submodules
 ----------
 

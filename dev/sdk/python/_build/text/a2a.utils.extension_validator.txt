@@ -1,0 +1,14 @@
+a2a.utils.extension_validator module
+************************************
+
+Shared policy for checking a request against an agent's required
+extensions.
+
+a2a.utils.extension_validator.validate_required_extensions(requested_extensions: set[str], agent_card: AgentCard) -> None
+
+   Rejects a request that does not declare every required extension.
+
+   An extension the card marks *required* must appear in the URIs the
+   client sent in the *A2A-Extensions* header, or the agent MUST
+   answer with *ExtensionSupportRequiredError* (spec section 3.3.4).
+   URIs are compared exactly.

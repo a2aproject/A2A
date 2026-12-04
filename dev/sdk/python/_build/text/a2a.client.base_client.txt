@@ -1,7 +1,7 @@
 a2a.client.base_client module
 *****************************
 
-class a2a.client.base_client.BaseClient(card: AgentCard, config: ClientConfig, transport: ClientTransport, interceptors: list[ClientCallInterceptor], *, plugins: PluginManager | None = None)
+class a2a.client.base_client.BaseClient(card: AgentCard, config: ClientConfig, transport: ClientTransport, interceptors: list[ClientCallInterceptor], *, interface: AgentInterface | None = None, plugins: PluginManager | None = None)
 
    Bases: "Client"
 
@@ -9,7 +9,8 @@ class a2a.client.base_client.BaseClient(card: AgentCard, config: ClientConfig, t
    independent logic.
 
    Client plugin hooks run around every call: "before_client_request"
-   before the interceptors, "after_client_request" after them.
+   before the interceptors, "after_client_request" after them, and
+   "wrap_client_call"
 
    async cancel_task(request: CancelTaskRequest, *, context: ClientCallContext | None = None) -> Task
 
