@@ -179,6 +179,7 @@ collaborate effectively with each other and with users.
 - [Valtech](https://www.valtech.com/)
 - [Vervelo](https://www.vervelo.com/)
 - [VoltAgent](https://voltagent.dev/)
+- [Wayza](https://wayza.com/docs/a2a/)
 - [Weights & Biases](https://wandb.ai/wandb_fc/product-announcements-fc/reports/Powering-Agent-Collaboration-Weights-Biases-Partners-with-Google-Cloud-on-Agent2Agent-Interoperability-Protocol---VmlldzoxMjE3NDg3OA)
 - [Wipro](https://www.wipro.com)
 - [Workday](https://www.workday.com)
