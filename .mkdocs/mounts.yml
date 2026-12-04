@@ -11,7 +11,13 @@
 #   source_dir  Directory inside the repo holding Markdown. Default: docs.
 #   mount_path  URL path under the site (docs/mounted/<mount_path>).
 #   nav_title   Title of the entry in the site navigation.
-#   nav_section Top-level nav section to append to. Default: Resources.
+#   nav_section Nav section to append to; "/" separates nested sections,
+#               e.g. "Resources/SDKs". Created if missing. Default: Resources.
+#   nav         Optional nav tree (paths relative to source_dir). Overrides the
+#               repo's `.mount.yml`; without both, the nav is generated.
+#   extra_paths Optional repo paths outside source_dir (files or directories)
+#               copied to `.mkdocs/mounted-src/<name>/`. Pages can include code
+#               from them with `--8<-- "path/in/repo:section"`.
 #   required    If true, a failed mount fails the build; otherwise the entry
 #               is skipped with a warning. Default: false.
 #
@@ -19,8 +25,7 @@
 # relative to `source_dir`) to control its own navigation. Without it the nav
 # is generated from the directory layout.
 #
-# A mounted repo triggers a rebuild by calling `.github/workflows/docs-notify.yml`.
-mounts: []
+# Example:
 #  - name: a2a-go
 #    repo: a2aproject/a2a-go
 #    ref: main
@@ -29,3 +34,34 @@ mounts: []
 #    nav_title: Go SDK
 #    nav_section: Resources
 #    required: false
+#
+# A mounted repo triggers a rebuild by calling `.github/workflows/docs-notify.yml`.
+mounts:
+  - name: a2a-rs
+    repo: a2aproject/a2a-rs
+    ref: main
+    source_dir: docs
+    mount_path: sdk/rust
+    nav_title: Rust SDK
+    nav_section: Resources/SDKs
+    # Code the pages include with `--8<--`.
+    extra_paths:
+      - examples/src
+      - a2acli/README.md
+    nav:
+      - Home: index.md
+      - Install: install.md
+      - Quickstart:
+          - Agent:
+              - quickstart/agent/index.md
+              - The agent card: quickstart/agent/agent-card.md
+              - The executor: quickstart/agent/executor.md
+              - Start the server: quickstart/agent/start-the-server.md
+              - Call the agent: quickstart/agent/call-the-agent.md
+              - Streaming and multi-turn: quickstart/agent/streaming-and-multi-turn.md
+              - Next steps: quickstart/agent/next-steps.md
+          - Client: quickstart/client.md
+          - a2acli: quickstart/a2acli.md
+      - Reference:
+          - a2acli: reference/a2acli.md
+    required: false
