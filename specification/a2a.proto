@@ -354,8 +354,11 @@ message Artifact {
   repeated string extensions = 6;
   // Optional. The task `generation` at which this artifact first appeared.
   int64 start_generation = 7;
-  // Optional. The task `generation` at which this artifact was completed; unset
-  // while it is still streaming.
+  // Optional. The task `generation` of the latest update to this artifact. Set
+  // together with `start_generation` when the artifact is created (the two are
+  // equal for an artifact written in a single update), then advanced to the
+  // `generation` of each later `TaskArtifactUpdateEvent` for this artifact. The
+  // update with `last_chunk` set to true fixes its final value.
   int64 end_generation = 8;
   // Optional. Records who originally created this artifact, rather than acting
   // as part of its identity. Servers populate it on stored and emitted
