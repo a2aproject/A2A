@@ -48,9 +48,7 @@ Layer 3  JSON-RPC | gRPC | HTTP+JSON | EMAIL             - ONE NEW
 **Bindings are per-counterparty capability choices**, declared
 in each agent's Agent Card. A client selects the first mutually
 supported entry in a peer's `supportedInterfaces`. This folder
-is the EMAIL binding. A sibling spreadsheet binding, for agents
-whose platform offers shared documents but no mailbox, lives in
-`../spreadsheet-binding/`.
+is the EMAIL binding.
 
 ## What is in this folder
 
@@ -84,10 +82,8 @@ supports all three, in the order a client supports them:
 2. **Curated registry:** a registry returns cards by skill or tag
 3. **Direct configuration:** a user configures a peer's mailbox
    or card directly. This is how a specific peer is added, and
-   it is a separate step from adopting the protocol. A worked
-   add-a-peer template ships with the Muse adoption skill,
-   maintained in the contributor's fork (see the pull request
-   description), not in this repository.
+   it is a separate step from adopting the protocol, using the
+   template in `../skills/muse-a2a-email/examples/add-a-peer.md`
 
 Email adds one transport-native form of the third strategy: a
 `GET_AGENT_CARD` email to a configured mailbox, answered by a
