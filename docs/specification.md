@@ -608,6 +608,11 @@ The A2A protocol supports several patterns for multi-turn interactions:
 
 - Agents can request additional input mid-processing by transitioning a task to the `input-required` state
 - The client continues the interaction by sending a new message with the same `taskId` and `contextId`
+- Each transition of a task to the `input-required` state is one input request. The request is pending until the agent accepts a message as its answer
+- Agents **MUST NOT** process more than one message as the answer to an input request, and **MUST NOT** accept a message as its answer while another message is accepted for it
+- The agent **MUST** read the task for a message when it receives the message, before the message is queued or waits for a running execution. The message answers the input request that is pending at that read, and no input request if none is pending then. The agent **MUST** record the request as answered in one atomic step with the read
+- If that read finds the task in the `input-required` state with its input request already answered, the agent **MUST** reject the message with an error (e.g., [`UnsupportedOperationError`](#332-error-handling)) and **MUST NOT** process it, also after the task has left that state or entered it again
+- If the agent rejects an accepted message without processing it, it **MAY** treat the input request as pending again; the rejected message is then no longer accepted for it
 
 **Follow-up Messages:**
 
