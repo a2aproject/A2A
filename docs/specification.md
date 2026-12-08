@@ -3591,7 +3591,7 @@ This media type shares security considerations common to all JSON-based formats 
 - URLs in Agent Cards, including service endpoints and signature key references, can lead to untrusted resources. Clients SHOULD validate URLs before accessing them to mitigate server-side request forgery (SSRF).
 - Agent Cards SHOULD NOT contain sensitive credentials or internal implementation details. Authenticated extended Agent Cards MUST be protected by appropriate access controls as described in [Section 13.3](#133-extended-agent-card-access-control).
 - HTTPS SHOULD be used to protect the authenticity and integrity of Agent Cards in transit.
-- Agent Cards MAY contain JSON Web Signatures (JWS). Signature verification and trust requirements are described in [Section 8.4](#84-agent-card-signing); the presence of a signature alone does not establish trust.
+- Agent Cards MAY contain JSON Web Signatures (JWS). Signature verification and trust requirements are described in [Section 8.3](#83-agent-card-signing); the presence of a signature alone does not establish trust.
 
 **Interoperability considerations:**
 The representation is a single JSON AgentCard object as defined in [Section 4.4.1](#441-agentcard), using the JSON field naming convention in [Section 5.5](#55-json-field-naming-convention) and field presence rules in [Section 5.7](#57-field-presence-and-optionality). It describes an agent independently of its supported protocol bindings. It is distinct from `application/a2a+json`, which identifies HTTP+JSON protocol messages, and can be referenced by registries and catalogs such as AI Catalog.
