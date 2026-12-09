@@ -417,7 +417,9 @@
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>agent_card</strong> – The <cite>AgentCard</cite> to serve.</p></li>
-<li><p><strong>card_modifier</strong> – Optional callback to adjust the card per request.</p></li>
+<li><p><strong>card_modifier</strong> – Optional callback to adjust the card per request. It
+receives a copy of <cite>agent_card</cite>, so editing the card in place
+does not change what later requests see.</p></li>
 <li><p><strong>card_url</strong> – Path the card is served from.</p></li>
 <li><p><strong>cache_control</strong> – Value for the <cite>Cache-Control</cite> response header, e.g.
 <code class="docutils literal notranslate"><span class="pre">'public,</span> <span class="pre">max-age=3600'</span></code>. A <cite>max-age</cite> has to suit the agent’s

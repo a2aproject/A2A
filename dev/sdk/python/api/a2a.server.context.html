@@ -417,31 +417,98 @@
 <p>A context passed when calling a server method.</p>
 <p>This class allows storing arbitrary user data in the state attribute.</p>
 <dl class="py attribute">
+<dt class="sig sig-object py" id="a2a.server.context.ServerCallContext.state">
+<span class="sig-name descname"><span class="pre">state</span></span><a class="headerlink" href="#a2a.server.context.ServerCallContext.state" title="Link to this definition">¶</a></dt>
+<dd><p>Arbitrary data attached to the call.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>collections.abc.MutableMapping[str, Any]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="a2a.server.context.ServerCallContext.user">
+<span class="sig-name descname"><span class="pre">user</span></span><a class="headerlink" href="#a2a.server.context.ServerCallContext.user" title="Link to this definition">¶</a></dt>
+<dd><p>The caller, as established by the context builder.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="a2a.auth.user.html#a2a.auth.user.User" title="a2a.auth.user.User">a2a.auth.user.User</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="a2a.server.context.ServerCallContext.tenant">
+<span class="sig-name descname"><span class="pre">tenant</span></span><a class="headerlink" href="#a2a.server.context.ServerCallContext.tenant" title="Link to this definition">¶</a></dt>
+<dd><p>The tenant the call is for. A context builder may set it from
+the caller’s credentials; a request that names a different tenant
+is then rejected. If the builder leaves it empty, it holds the
+tenant sent by the client, which is not authenticated and must not
+be used for authorization on its own.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="a2a.server.context.ServerCallContext.requested_extensions">
+<span class="sig-name descname"><span class="pre">requested_extensions</span></span><a class="headerlink" href="#a2a.server.context.ServerCallContext.requested_extensions" title="Link to this definition">¶</a></dt>
+<dd><p>Extensions the client asked to activate.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>set[str]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
 <dt class="sig sig-object py" id="a2a.server.context.ServerCallContext.model_config">
 <span class="sig-name descname"><span class="pre">model_config</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'arbitrary_types_allowed':</span> <span class="pre">True}</span></span><a class="headerlink" href="#a2a.server.context.ServerCallContext.model_config" title="Link to this definition">¶</a></dt>
 <dd><p>Configuration for the model, should be a dictionary conforming to [<cite>ConfigDict</cite>][pydantic.config.ConfigDict].</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="a2a.server.context.ServerCallContext.requested_extensions">
-<span class="sig-name descname"><span class="pre">requested_extensions</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">set</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#a2a.server.context.ServerCallContext.requested_extensions" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object py" id="id0">
+<span class="sig-name descname"><span class="pre">requested_extensions</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">set</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#id0" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="a2a.server.context.ServerCallContext.state">
-<span class="sig-name descname"><span class="pre">state</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">MutableMapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#a2a.server.context.ServerCallContext.state" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object py" id="id1">
+<span class="sig-name descname"><span class="pre">state</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">MutableMapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#id1" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="a2a.server.context.ServerCallContext.tenant">
-<span class="sig-name descname"><span class="pre">tenant</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#a2a.server.context.ServerCallContext.tenant" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object py" id="id2">
+<span class="sig-name descname"><span class="pre">tenant</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#id2" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="a2a.server.context.ServerCallContext.user">
-<span class="sig-name descname"><span class="pre">user</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="a2a.auth.user.html#a2a.auth.user.User" title="a2a.auth.user.User"><span class="pre">User</span></a></span><a class="headerlink" href="#a2a.server.context.ServerCallContext.user" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object py" id="id3">
+<span class="sig-name descname"><span class="pre">user</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="a2a.auth.user.html#a2a.auth.user.User" title="a2a.auth.user.User"><span class="pre">User</span></a></span><a class="headerlink" href="#id3" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="a2a.server.context.apply_request_tenant">
+<span class="sig-prename descclassname"><span class="pre">a2a.server.context.</span></span><span class="sig-name descname"><span class="pre">apply_request_tenant</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">call_context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#a2a.server.context.ServerCallContext" title="a2a.server.context.ServerCallContext"><span class="pre">ServerCallContext</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">tenant</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#a2a.server.context.apply_request_tenant" title="Link to this definition">¶</a></dt>
+<dd><p>Applies the tenant named in a request to the call context.</p>
+<p>A tenant already set by the context builder is kept.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>call_context</strong> – The context returned by the context builder.</p></li>
+<li><p><strong>tenant</strong> – The tenant from the request, or an empty string.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="a2a.compat.v0_3.types.html#a2a.compat.v0_3.types.InvalidParamsError" title="a2a.compat.v0_3.types.InvalidParamsError"><strong>InvalidParamsError</strong></a> – If the request names a tenant that differs from
+    the one set by the context builder.</p>
+</dd>
+</dl>
 </dd></dl>
 
 </section>
@@ -503,13 +570,18 @@
             <ul>
 <li><a class="reference internal" href="#">a2a.server.context module</a><ul>
 <li><a class="reference internal" href="#a2a.server.context.ServerCallContext"><code class="docutils literal notranslate"><span class="pre">ServerCallContext</span></code></a><ul>
-<li><a class="reference internal" href="#a2a.server.context.ServerCallContext.model_config"><code class="docutils literal notranslate"><span class="pre">ServerCallContext.model_config</span></code></a></li>
-<li><a class="reference internal" href="#a2a.server.context.ServerCallContext.requested_extensions"><code class="docutils literal notranslate"><span class="pre">ServerCallContext.requested_extensions</span></code></a></li>
 <li><a class="reference internal" href="#a2a.server.context.ServerCallContext.state"><code class="docutils literal notranslate"><span class="pre">ServerCallContext.state</span></code></a></li>
-<li><a class="reference internal" href="#a2a.server.context.ServerCallContext.tenant"><code class="docutils literal notranslate"><span class="pre">ServerCallContext.tenant</span></code></a></li>
 <li><a class="reference internal" href="#a2a.server.context.ServerCallContext.user"><code class="docutils literal notranslate"><span class="pre">ServerCallContext.user</span></code></a></li>
+<li><a class="reference internal" href="#a2a.server.context.ServerCallContext.tenant"><code class="docutils literal notranslate"><span class="pre">ServerCallContext.tenant</span></code></a></li>
+<li><a class="reference internal" href="#a2a.server.context.ServerCallContext.requested_extensions"><code class="docutils literal notranslate"><span class="pre">ServerCallContext.requested_extensions</span></code></a></li>
+<li><a class="reference internal" href="#a2a.server.context.ServerCallContext.model_config"><code class="docutils literal notranslate"><span class="pre">ServerCallContext.model_config</span></code></a></li>
+<li><a class="reference internal" href="#id0"><code class="docutils literal notranslate"><span class="pre">ServerCallContext.requested_extensions</span></code></a></li>
+<li><a class="reference internal" href="#id1"><code class="docutils literal notranslate"><span class="pre">ServerCallContext.state</span></code></a></li>
+<li><a class="reference internal" href="#id2"><code class="docutils literal notranslate"><span class="pre">ServerCallContext.tenant</span></code></a></li>
+<li><a class="reference internal" href="#id3"><code class="docutils literal notranslate"><span class="pre">ServerCallContext.user</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#a2a.server.context.apply_request_tenant"><code class="docutils literal notranslate"><span class="pre">apply_request_tenant()</span></code></a></li>
 </ul>
 </li>
 </ul>

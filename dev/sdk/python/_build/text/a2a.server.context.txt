@@ -12,6 +12,38 @@ class a2a.server.context.ServerCallContext(*, state: MutableMapping[str, ~typing
    This class allows storing arbitrary user data in the state
    attribute.
 
+   state
+
+      Arbitrary data attached to the call.
+
+      Type:
+         collections.abc.MutableMapping[str, Any]
+
+   user
+
+      The caller, as established by the context builder.
+
+      Type:
+         a2a.auth.user.User
+
+   tenant
+
+      The tenant the call is for. A context builder may set it from
+      the caller's credentials; a request that names a different
+      tenant is then rejected. If the builder leaves it empty, it
+      holds the tenant sent by the client, which is not authenticated
+      and must not be used for authorization on its own.
+
+      Type:
+         str
+
+   requested_extensions
+
+      Extensions the client asked to activate.
+
+      Type:
+         set[str]
+
    model_config = {'arbitrary_types_allowed': True}
 
       Configuration for the model, should be a dictionary conforming
@@ -24,3 +56,19 @@ class a2a.server.context.ServerCallContext(*, state: MutableMapping[str, ~typing
    tenant: str
 
    user: User
+
+a2a.server.context.apply_request_tenant(call_context: ServerCallContext, tenant: str) -> None
+
+   Applies the tenant named in a request to the call context.
+
+   A tenant already set by the context builder is kept.
+
+   Parameters:
+      * **call_context** -- The context returned by the context
+        builder.
+
+      * **tenant** -- The tenant from the request, or an empty string.
+
+   Raises:
+      **InvalidParamsError** -- If the request names a tenant that
+      differs from     the one set by the context builder.

@@ -47,6 +47,10 @@ a2a.utils.signing.create_agent_card_signer(signing_key: PyJWK | str | bytes, pro
 
    Creates a function that signs an AgentCard and adds the signature.
 
+   The returned function appends the signature to the card it is
+   given, in place, so call it on a copy if the original must stay
+   unchanged.
+
    Parameters:
       * **signing_key** -- The private key for signing.
 

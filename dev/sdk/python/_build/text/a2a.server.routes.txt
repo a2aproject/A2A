@@ -164,7 +164,8 @@ a2a.server.routes.create_agent_card_routes(agent_card: AgentCard, card_modifier:
       * **agent_card** -- The *AgentCard* to serve.
 
       * **card_modifier** -- Optional callback to adjust the card per
-        request.
+        request. It receives a copy of *agent_card*, so editing the
+        card in place does not change what later requests see.
 
       * **card_url** -- Path the card is served from.
 

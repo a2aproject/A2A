@@ -164,6 +164,11 @@ class a2a.server.models.TaskVersionModel(**kwargs)
 
    version: Mapped[int]
 
+a2a.server.models.as_model(model: Any, model_class: type[ModelT]) -> ModelT
+
+   Returns *model* as a *model_class* instance, copying only the
+   column attributes it set.
+
 a2a.server.models.create_push_notification_config_model(table_name: str = 'push_notification_configs', base: type[DeclarativeBase] = <class 'a2a.server.models.Base'>) -> type
 
    Create a PushNotificationConfigModel class with a configurable

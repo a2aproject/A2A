@@ -180,6 +180,11 @@ class a2a.server.request_handlers.request_handler.RequestHandler
          *Event* objects from the agent's ongoing execution for the
          specified task.
 
+a2a.server.request_handlers.request_handler.check_required_extensions(method: Callable) -> Callable
+
+   Rejects a call missing a required extension when the handler
+   enables the check.
+
 a2a.server.request_handlers.request_handler.validate(expression: ~collections.abc.Callable[[~typing.Any], bool], error_message: str | None = None, error_type: type[Exception] = <class 'a2a.utils.errors.UnsupportedOperationError'>) -> Callable
 
    Decorator that validates if a given expression evaluates to True.
