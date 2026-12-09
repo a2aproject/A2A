@@ -364,7 +364,8 @@ message Artifact {
   // as part of its identity. Servers populate it on stored and emitted
   // `Artifact`s: `ROLE_USER` for client-written artifacts and `ROLE_AGENT` for
   // agent outputs. Consumers treat `ROLE_UNSPECIFIED` as `ROLE_AGENT` for
-  // compatibility with artifacts written before 1.1.
+  // compatibility with artifacts written before 1.1. Once set, `role` does not
+  // change on subsequent updates, including `append: false` replacements.
   Role role = 9;
   // ISO 8601 Timestamp when this artifact was last created or updated; the server
   // MUST set it, to the time of the latest chunk or revision (including for
