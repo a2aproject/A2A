@@ -3123,7 +3123,7 @@ When implementing push notifications, both agents (as webhook callers) and clien
     - Not follow HTTP redirects from webhook endpoints, or apply the same checks to every redirect target
     - Limit the size of webhook responses that are read
     - Implement URL allowlists where appropriate
-- Where the client's identity is established before the task (for example a registered OAuth client, a mutual TLS client certificate, or a pre-shared public key), agents **SHOULD** consider accepting only webhook URLs that were registered for that identity beforehand, instead of arbitrary URLs supplied with each configuration. This removes the SSRF exposure of client-supplied URLs instead of filtering it
+- Where the client's identity is established before the task (for example a registered OAuth client, a mutual TLS client certificate, or a pre-shared public key), agents **SHOULD** consider accepting only webhook URLs that were registered for that identity beforehand, instead of arbitrary URLs supplied with each configuration. This restricts which destinations a client can select; it does not replace the destination checks above, because a registered hostname can later resolve to a different address
 
 **Client (Webhook Receiver) Requirements:**
 
