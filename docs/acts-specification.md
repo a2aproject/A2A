@@ -443,6 +443,7 @@ request-params = {
       ? returnImmediately: bool,
       ? historyLength: int,
       ? ifGenerationMatch: int / text, ; A2A 1.1
+      ? taskView: text,             ; A2A 1.1: the name of a TaskView value
       * text => any
     },
   ? artifactUpdates: [+ any],       ; A2A 1.1: client-written TaskArtifactUpdateEvent objects
@@ -451,7 +452,7 @@ request-params = {
   ? id: text,                       ; Task ID
   ? historyLength: int,
   ? currentGeneration: int / text,  ; A2A 1.1, get_task only
-  ? timelineLength: int,            ; A2A 1.1
+  ? view: text,                     ; A2A 1.1, get_task and list_tasks: the name of a TaskView value
   ? lastSeenGeneration: int / text, ; A2A 1.1, subscribe_to_task only
 
   ; For list_tasks:
@@ -633,7 +634,7 @@ assertion-object = {
   ? gte: number / text,             ; Greater than or equal
   ? lte: number / text,             ; Less than or equal
   ? gt: number / text,              ; Greater than
-  ? lt: number / text,              ; Less than; a text operand is a string of digits (§5.6)
+  ? lt: number / text,              ; Less than; a text operand is a string of digits (§5.6) or a timestamp (§5.7)
 
   ; Array length
   ? count: int,                     ; Exact array length
@@ -798,6 +799,14 @@ ProtoJSON writes a 64-bit integer as a JSON string. A field such as `generation`
 - `gt`, `gte`, `lt` and `lte` accept a string of decimal digits, with an optional leading minus sign, wherever they accept a number. This holds for the value under test and for the operand, and the comparison is numeric.
 - Exact match does not convert. `generation: 5` does not match `"5"`; write `{gte: 5, lte: 5}` instead.
 - A captured 64-bit value substituted into `params` is sent as a string of digits, which every ProtoJSON parser accepts for a 64-bit field.
+
+### 5.7. Timestamps
+
+ProtoJSON writes a `google.protobuf.Timestamp`, such as `updatedAt` (A2A 1.1), as an RFC 3339 string in UTC, for example `"2026-01-01T00:00:05.250Z"`. One instant has more than one valid spelling, because the number of fractional digits varies, and a runner that reads the field from a protobuf message, or a client that parses it, may hold it as a native time value. To compare timestamps:
+
+- `gt`, `gte`, `lt` and `lte` compare instants when the value under test and the operand are both timestamps: RFC 3339 date-time strings, or native time values. `"2026-01-01T00:00:05Z"` and `"2026-01-01T00:00:05.000Z"` are the same instant.
+- Two timestamps are asserted equal with `{gte: X, lte: X}`. Exact match does not convert.
+- Comparing a timestamp with a number, or with a string that is not an RFC 3339 date-time, fails the assertion.
 
 ---
 
@@ -976,6 +985,9 @@ event-assertion = {
   ? message_update: { * text => assertion },   ; A2A 1.1
   ? error: { * text => assertion },            ; A2A 1.1: a StreamError
 
+  ; Variables taken from the event this entry matched (expect_stream only):
+  ? capture: { + text => text },
+
   ; Or a generic assertion on the event:
   * text => assertion
 }
@@ -1008,6 +1020,46 @@ different matter, and is tested with a client step (§10).
 
 `capture` on a step that opens a stream is resolved against the **first** event of the stream, in
 the discriminated form, so a path names the payload kind first: `task.id`, `task.generation`.
+
+An entry of `events` in `expect_stream` may carry a `capture` of its own. It is resolved against the
+event that entry matched: the event at its position, or, with `match: any_position`, the first event
+in stream order that satisfies it. Paths use the discriminated form, as above. The variables are
+available as `{{stepId.name}}` to later steps and to the test's top-level `assertions` (§3.2), and not
+to the step that captures them. A name MUST NOT be captured both by the step and by one of its
+`events` entries, and an entry MUST NOT carry `capture` on a step that opens more than one stream
+(§7.3) or in `expect_webhook` (§7.2). `each_event` and `final_event` take no `capture`. An entry
+that matches no event fails the step as it would without `capture`. This is how a test compares a field of one event with another value, for example
+the `timestamp` of the status update that completed a task with the `status.timestamp` that
+`get_task` returns afterwards:
+
+```yaml
+- id: stream
+  operation: send_streaming_message
+  params:
+    message:
+      role: ROLE_USER
+      parts:
+        - text: "tck-stream-basic completion time"
+  capture:
+    taskId: task.id
+  expect_stream:
+    events:
+      - match: any_position
+        status_update:
+          status:
+            state: TASK_STATE_COMPLETED
+        capture:
+          completedAt: status_update.timestamp
+- id: read
+  operation: get_task
+  params:
+    id: "{{stream.taskId}}"
+  expect:
+    status: 200
+    body:
+      status:
+        timestamp: {gte: "{{stream.completedAt}}", lte: "{{stream.completedAt}}"}
+```
 
 ### 7.1. Ordering Rules
 
@@ -1356,7 +1408,7 @@ Once the exchange is open, a request the SUT rejects produces no error response.
 
 A test with a live step MUST declare `runner_requirements: [live_stream]`. A runner that cannot drive a live exchange on the binding under test MUST skip the test.
 
-> **Tentative.** A2A 1.1 does not yet say how a server tells an HTTP uplink call from a call that opens a new exchange, and its binding sections do not list `SendLiveMessage`. Until it does, a runner sends every HTTP uplink request with the `taskId` of the exchange's task in its message, and the SUT is expected to match the call to the open downlink by that id. This has two consequences. First, on an HTTP binding an uplink request cannot name a different task, and cannot be `subscribe` or `unrecognized`, because the SUT would have nothing to relate it to the exchange; a test of how those requests are rejected MUST restrict `transport` to `grpc`. Second, the HTTP rows of the table above, and where the `StreamError` for a rejected HTTP request is delivered, may change with the pending A2A change [#2411](https://github.com/a2aproject/A2A/pull/2411). The rule also cannot tell an uplink call from a call that opens a second exchange on the same task, which A2A allows; a SUT that reads the call that way answers with an event stream, and the uplink request fails.
+> **Tentative.** A2A 1.1 does not yet say how a server tells an HTTP uplink call from a call that opens a new exchange, and its binding sections do not list `SendLiveMessage`. Until it does, a runner sends every HTTP uplink request with the `taskId` of the exchange's task in its message, and the SUT is expected to match the call to the open downlink by that id. This has two consequences. First, on an HTTP binding an uplink request cannot name a different task, and cannot be `subscribe` or `unrecognized`, because the SUT would have nothing to relate it to the exchange; a test of how those requests are rejected MUST restrict `transport` to `grpc`. Second, A2A leaves it to each binding how a `StreamError` reaches the caller whose request was rejected, and the HTTP bindings do not say yet, so a test that expects a `StreamError` restricts `transport` to `grpc` as well. The rule also cannot tell an uplink call from a call that opens a second exchange on the same task, which A2A allows; a SUT that reads the call that way answers with an event stream, and the uplink request fails.
 
 ---
 
@@ -1620,9 +1672,11 @@ The following prefixes are used only by tests for A2A 1.1 (`min_spec_version: "1
 | `tck-progress-update` | Report progress at least twice with a status update that keeps the task in `TASK_STATE_WORKING` and carries a new status message, then complete. |
 | `tck-hold-working` | Stay in `TASK_STATE_WORKING` for the number of milliseconds given as the argument (default 2000) and emit no update in that time, then complete. A client message sent to the task meanwhile is accepted and added to the task, and is not answered. |
 | `tck-stream-input-required` | Stream: status(working) → status(input-required), then wait. When the client sends a message to the task: status(working) → status(completed). |
-| `tck-live-echo` | On a live exchange, keep the task in `TASK_STATE_WORKING` and answer every client message after the opening one with a status update in `TASK_STATE_WORKING` whose message text is `live-echo:<n>`, where `<n>` counts those messages from 1. A request the agent rejects is neither answered nor counted. Complete when a client message has the text `done`, and not before; that message is not answered with an echo. |
+| `tck-live-echo` | On a live exchange, keep the task in `TASK_STATE_WORKING` and answer every client message after the opening one with a status update in `TASK_STATE_WORKING` whose message text is `live-echo:<n>`, where `<n>` counts those messages from 1. A request the agent rejects is neither answered nor counted. Complete when a client message has the text `done`, and not before; that message is not answered with an echo. A task started with `send_message` and `returnImmediately` behaves in the same way, with that message as the opening one: client messages that reach it later, on a live exchange opened with `subscribe`, are answered as above. |
 | `tck-live-reject` | As `tck-live-echo`, but reject every client message whose text starts with `reject` with a `StreamError` that carries the message's `messageId` in `referenceId`. A rejected message is neither echoed nor counted, and the exchange stays open. |
 | `tck-user-artifact-echo` | Accept client-written artifacts for as long as the task is open. After each request stay in `TASK_STATE_INPUT_REQUIRED` with a status message `artifact-received:<text>`, where `<text>` is the text of the first part of the last artifact in that request. A request without an artifact leaves the status message as it was. Complete when a client message has the text `done`. |
+| `tck-artifact-owned` | Write one text artifact whose `artifactId` is the argument (default `agent-artifact`), then wait for input: on a live exchange in `TASK_STATE_WORKING`, as `tck-live-echo` does, and otherwise in `TASK_STATE_INPUT_REQUIRED`. Do not let the client work on that artifact: reject a client update to it with `InvalidParamsError`, or on a live exchange with a `StreamError` whose `referenceId` is the `artifactId`, and keep the task open. Complete when a client message has the text `done`. |
+| `tck-artifact-shared` | As `tck-artifact-owned`, but let the client work on the artifact: accept a client update to it, keep the artifact's `role` as `ROLE_AGENT`, and stay in `TASK_STATE_INPUT_REQUIRED` with a status message `artifact-received:<text>`, where `<text>` is the text of the first part of the update. |
 
 ### 11.3. Behavior Arguments
 
@@ -2290,7 +2344,9 @@ tests/acts/
 ├── polling.acts.yaml              # CORE-EXEC-* tests
 ├── generation.acts.yaml           # CORE-GEN-*, STREAM-GEN-*, CORE-POLL-*, CORE-MATCH-* tests (A2A 1.1)
 ├── timeline.acts.yaml             # CORE-TIME-* tests (A2A 1.1)
-├── user-artifacts.acts.yaml       # CORE-USERART-* tests (A2A 1.1)
+├── timestamps.acts.yaml           # CORE-TS-*, STREAM-TS-* tests (A2A 1.1)
+├── task-view.acts.yaml            # CORE-VIEW-* tests (A2A 1.1)
+├── user-artifacts.acts.yaml       # CORE-USERART-*, CORE-ART-* tests (A2A 1.1)
 ├── error-handling.acts.yaml       # CORE-ERR-*, CORE-CAP-*, JSONRPC-ERR-* tests
 ├── auth-security.acts.yaml        # SEC-* tests
 ├── version-negotiation.acts.yaml  # VER-* tests
@@ -2321,6 +2377,8 @@ include:
   - polling.acts.yaml
   - generation.acts.yaml
   - timeline.acts.yaml
+  - timestamps.acts.yaml
+  - task-view.acts.yaml
   - user-artifacts.acts.yaml
   - error-handling.acts.yaml
   - auth-security.acts.yaml
@@ -2550,13 +2608,14 @@ request-params = {
       ? returnImmediately: bool,
       ? historyLength: int,
       ? ifGenerationMatch: int / text,
+      ? taskView: text,
       * text => any
     },
   ? artifactUpdates: [+ any],
   ? id: text,
   ? historyLength: int,
   ? currentGeneration: int / text,
-  ? timelineLength: int,
+  ? view: text,
   ? lastSeenGeneration: int / text,
   ? contextId: text,
   ? cursor: text,
@@ -2649,6 +2708,7 @@ event-assertion = {
   ? message: { * text => assertion },
   ? message_update: { * text => assertion },
   ? error: { * text => assertion },
+  ? capture: { + text => text },
   * text => assertion
 }
 

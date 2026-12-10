@@ -1,0 +1,403 @@
+acts_version: "1.0"
+spec_version: "1.1"
+
+metadata:
+  title: "Task view"
+  description: >
+    Tests for the view parameter that A2A 1.1 adds to GetTask, ListTasks and the configuration
+    of SendMessage, which selects whether a task is returned with all its fields or as a
+    summary without artifacts, history and timeline.
+
+suites:
+  - id: task-view
+    name: "Task view"
+    description: >
+      Covers TASK_VIEW_SUMMARY and TASK_VIEW_FULL on GetTask, SendMessage and ListTasks, the
+      default when no view is set, and the interaction with the deprecated includeArtifacts.
+      The A2A proto describes the views without a requirement keyword, so every test here is at
+      should level. Each test that checks a field is left out first shows that the task has
+      that field, so a server cannot pass by never returning it.
+    tags:
+      - task-view
+    tests:
+      - id: CORE-VIEW-001
+        name: "GetTask with TASK_VIEW_SUMMARY leaves out artifacts, history and timeline"
+        description: >
+          Completes a task with a text artifact and reads it twice. The first read sets no view
+          and shows that the task has artifacts. The second read asks for TASK_VIEW_SUMMARY and
+          must return the task's id and status without artifacts, history or timeline.
+        spec_ref: "docs/specification.md#329-task-view"
+        level: should
+        min_spec_version: "1.1"
+        tags: [task-view, get-task]
+        requires_behaviors: [tck-artifact-text]
+        steps:
+          - id: send
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-artifact-text summary view on GetTask"
+            expect:
+              status: 200
+              body:
+                task:
+                  status:
+                    state: TASK_STATE_COMPLETED
+            capture:
+              taskId: task.id
+          - id: control
+            description: "Without a view the task reports its artifacts"
+            operation: get_task
+            params:
+              id: "{{send.taskId}}"
+            expect:
+              status: 200
+              body:
+                artifacts:
+                  type: array
+                  count_gte: 1
+          - id: summary
+            operation: get_task
+            params:
+              id: "{{send.taskId}}"
+              view: TASK_VIEW_SUMMARY
+            expect:
+              status: 200
+              body:
+                id: "{{send.taskId}}"
+                status:
+                  state: TASK_STATE_COMPLETED
+                artifacts:
+                  any_of:
+                    - absent: true
+                    - type: array
+                      count: 0
+                history:
+                  any_of:
+                    - absent: true
+                    - type: array
+                      count: 0
+                timeline:
+                  any_of:
+                    - absent: true
+                    - type: array
+                      count: 0
+
+      - id: CORE-VIEW-002
+        name: "GetTask with TASK_VIEW_FULL returns the artifacts"
+        description: >
+          Completes a task with a text artifact and reads it with TASK_VIEW_FULL, which selects
+          all fields. The task must carry its artifacts.
+        spec_ref: "docs/specification.md#329-task-view"
+        level: should
+        min_spec_version: "1.1"
+        tags: [task-view, get-task]
+        requires_behaviors: [tck-artifact-text]
+        steps:
+          - id: send
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-artifact-text full view on GetTask"
+            expect:
+              status: 200
+              body:
+                task:
+                  status:
+                    state: TASK_STATE_COMPLETED
+            capture:
+              taskId: task.id
+          - id: full
+            operation: get_task
+            params:
+              id: "{{send.taskId}}"
+              view: TASK_VIEW_FULL
+            expect:
+              status: 200
+              body:
+                id: "{{send.taskId}}"
+                artifacts:
+                  type: array
+                  count_gte: 1
+
+      - id: CORE-VIEW-003
+        name: "GetTask without a view returns the full task"
+        description: >
+          Completes a task with a text artifact and reads it with view unset. GetTask defaults
+          to TASK_VIEW_FULL, so the task must carry its artifacts.
+        spec_ref: "docs/specification.md#329-task-view"
+        level: should
+        min_spec_version: "1.1"
+        tags: [task-view, get-task]
+        requires_behaviors: [tck-artifact-text]
+        steps:
+          - id: send
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-artifact-text default view on GetTask"
+            expect:
+              status: 200
+              body:
+                task:
+                  status:
+                    state: TASK_STATE_COMPLETED
+            capture:
+              taskId: task.id
+          - id: default
+            operation: get_task
+            params:
+              id: "{{send.taskId}}"
+            expect:
+              status: 200
+              body:
+                id: "{{send.taskId}}"
+                artifacts:
+                  type: array
+                  count_gte: 1
+
+      - id: CORE-VIEW-004
+        name: "SendMessage with taskView TASK_VIEW_SUMMARY returns a task without artifacts, history and timeline"
+        description: >
+          Sends a message that completes a task with a text artifact, with taskView set to
+          TASK_VIEW_SUMMARY in the configuration. The returned task must have its id and status
+          and no artifacts, history or timeline. Reading the task afterwards without a view
+          shows that it has artifacts to leave out.
+        spec_ref: "docs/specification.md#322-sendmessageconfiguration"
+        level: should
+        min_spec_version: "1.1"
+        tags: [task-view, send-message]
+        requires_behaviors: [tck-artifact-text]
+        steps:
+          - id: send
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-artifact-text summary view on SendMessage"
+              configuration:
+                taskView: TASK_VIEW_SUMMARY
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_COMPLETED
+                  artifacts:
+                    any_of:
+                      - absent: true
+                      - type: array
+                        count: 0
+                  history:
+                    any_of:
+                      - absent: true
+                      - type: array
+                        count: 0
+                  timeline:
+                    any_of:
+                      - absent: true
+                      - type: array
+                        count: 0
+            capture:
+              taskId: task.id
+          - id: control
+            description: "The task does have artifacts, which the summary left out"
+            operation: get_task
+            params:
+              id: "{{send.taskId}}"
+            expect:
+              status: 200
+              body:
+                artifacts:
+                  type: array
+                  count_gte: 1
+
+      - id: CORE-VIEW-005
+        name: "ListTasks with TASK_VIEW_SUMMARY leaves out artifacts, history and timeline"
+        description: >
+          Completes a task with a text artifact, shows with GetTask that it has artifacts, then
+          lists its context with TASK_VIEW_SUMMARY. Every task listed must come without
+          artifacts, history or timeline.
+        spec_ref: "docs/specification.md#329-task-view"
+        level: should
+        min_spec_version: "1.1"
+        tags: [task-view, list]
+        requires_behaviors: [tck-artifact-text]
+        steps:
+          - id: send
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-artifact-text summary view on ListTasks"
+            expect:
+              status: 200
+              body:
+                task:
+                  status:
+                    state: TASK_STATE_COMPLETED
+            capture:
+              taskId: task.id
+              contextId: task.contextId
+          - id: control
+            description: "The task has artifacts to leave out"
+            operation: get_task
+            params:
+              id: "{{send.taskId}}"
+            expect:
+              status: 200
+              body:
+                artifacts:
+                  type: array
+                  count_gte: 1
+          - id: list
+            operation: list_tasks
+            params:
+              contextId: "{{send.contextId}}"
+              view: TASK_VIEW_SUMMARY
+            expect:
+              status: 200
+              body:
+                tasks:
+                  type: array
+                  count_gte: 1
+                  items:
+                    artifacts:
+                      any_of:
+                        - absent: true
+                        - type: array
+                          count: 0
+                    history:
+                      any_of:
+                        - absent: true
+                        - type: array
+                          count: 0
+                    timeline:
+                      any_of:
+                        - absent: true
+                        - type: array
+                          count: 0
+            assertions:
+              - source: "{{list.response}}"
+                any:
+                  path: "tasks[*]"
+                  match:
+                    id: "{{send.taskId}}"
+
+      - id: CORE-VIEW-006
+        name: "ListTasks ignores includeArtifacts when a view is set"
+        description: >
+          Completes a task with a text artifact and lists its context with TASK_VIEW_FULL and
+          includeArtifacts false. includeArtifacts is ignored when view is set, so the task must
+          be listed with its artifacts.
+        spec_ref: "docs/specification.md#314-list-tasks"
+        level: should
+        min_spec_version: "1.1"
+        tags: [task-view, list, deprecated]
+        requires_behaviors: [tck-artifact-text]
+        steps:
+          - id: send
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-artifact-text full view overrides includeArtifacts"
+            expect:
+              status: 200
+              body:
+                task:
+                  status:
+                    state: TASK_STATE_COMPLETED
+            capture:
+              taskId: task.id
+              contextId: task.contextId
+          - id: list
+            operation: list_tasks
+            params:
+              contextId: "{{send.contextId}}"
+              view: TASK_VIEW_FULL
+              includeArtifacts: false
+            expect:
+              status: 200
+              body:
+                tasks:
+                  type: array
+                  count_gte: 1
+            assertions:
+              - id: listed-with-artifacts
+                description: "The task is listed with its artifacts"
+                source: "{{list.response}}"
+                any:
+                  path: "tasks[*]"
+                  match:
+                    id: "{{send.taskId}}"
+                    artifacts:
+                      type: array
+                      count_gte: 1
+
+      - id: CORE-VIEW-007
+        name: "ListTasks without a view returns no timeline"
+        description: >
+          Completes a task, shows with GetTask that it has a timeline, then lists its context
+          with view unset. Without a view ListTasks keeps the behavior it had before A2A 1.1,
+          in which a task is listed without its timeline. The control step needs a server that
+          populates the timeline, which is itself a SHOULD.
+        spec_ref: "docs/specification.md#314-list-tasks"
+        level: should
+        min_spec_version: "1.1"
+        tags: [task-view, list, timeline]
+        requires_behaviors: [tck-complete-task]
+        steps:
+          - id: send
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-complete-task no timeline in the default list"
+            expect:
+              status: 200
+              body:
+                task:
+                  status:
+                    state: TASK_STATE_COMPLETED
+            capture:
+              taskId: task.id
+              contextId: task.contextId
+          - id: control
+            description: "The task has a timeline to leave out"
+            operation: get_task
+            params:
+              id: "{{send.taskId}}"
+            expect:
+              status: 200
+              body:
+                timeline:
+                  type: array
+                  count_gte: 1
+          - id: list
+            operation: list_tasks
+            params:
+              contextId: "{{send.contextId}}"
+            expect:
+              status: 200
+              body:
+                tasks:
+                  type: array
+                  count_gte: 1
+                  items:
+                    timeline:
+                      any_of:
+                        - absent: true
+                        - type: array
+                          count: 0

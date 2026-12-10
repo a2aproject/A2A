@@ -139,12 +139,13 @@ suites:
                   generation: {gt: "{{turn1.generation}}"}
 
       - id: CORE-GEN-004
-        name: "An artifact reports the generations at which it appeared and completed"
+        name: "An artifact reports the generations at which it was created and last updated"
         description: >
           Completes a task with a text artifact. The artifact carries a
-          startGeneration of at least 1, and an endGeneration that is not
-          lower than the startGeneration. The A2A proto marks both fields
-          optional, so the level is may.
+          startGeneration of at least 1, the generation at which it was
+          created, and an endGeneration, the generation of its latest update,
+          that is not lower than the startGeneration. The A2A proto marks both
+          fields optional, so the level is may.
         spec_ref: "docs/specification.md#328-task-timeline-semantics"
         level: may
         min_spec_version: "1.1"
@@ -704,3 +705,98 @@ suites:
                   id: {type: string}
                   status:
                     state: TASK_STATE_COMPLETED
+
+      - id: CORE-GEN-005
+        name: "An artifact written in one update has equal start and end generations"
+        description: >
+          Completes a task with a text artifact written in a single update. A server sets
+          startGeneration and endGeneration together when it creates an artifact, so the two
+          must be equal. The test needs both fields, which the A2A proto marks optional, so
+          the level is may, as for CORE-GEN-004.
+        spec_ref: "docs/specification.md#328-task-timeline-semantics"
+        level: may
+        min_spec_version: "1.1"
+        tags: [generation, artifact]
+        requires_behaviors: [tck-artifact-text]
+        steps:
+          - id: send
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-artifact-text artifact written in one update"
+            expect:
+              status: 200
+              body:
+                task:
+                  status:
+                    state: TASK_STATE_COMPLETED
+                  artifacts:
+                    count_gte: 1
+            capture:
+              taskId: task.id
+              startGeneration: task.artifacts[0].startGeneration
+          - id: read
+            operation: get_task
+            params:
+              id: "{{send.taskId}}"
+            expect:
+              status: 200
+              body:
+                artifacts:
+                  - startGeneration: {gte: 1}
+                    endGeneration: {gte: "{{send.startGeneration}}", lte: "{{send.startGeneration}}"}
+
+      - id: STREAM-GEN-004
+        name: "The last chunk of a streamed artifact carries an end generation equal to its own generation"
+        description: >
+          Streams a task whose artifact arrives in chunks. A server sets endGeneration when it
+          creates an artifact and advances it to the generation of each later update, and the
+          last chunk fixes its final value. Every artifact update must therefore carry both
+          startGeneration and endGeneration, and the endGeneration of the last chunk must equal
+          the generation of that event. The test needs both fields, which the A2A proto marks
+          optional, so the level is may, as for CORE-GEN-004. The final value is compared
+          through a capture from the matched event, because ACTS cannot compare two fields of
+          one event.
+        spec_ref: "docs/specification.md#328-task-timeline-semantics"
+        level: may
+        min_spec_version: "1.1"
+        tags: [generation, artifact, streaming]
+        requires_behaviors: [tck-stream-chunked]
+        preconditions:
+          capabilities:
+            streaming: true
+        steps:
+          - id: stream
+            operation: send_streaming_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-stream-chunked end generation of a streamed artifact"
+            expect_stream:
+              min_count: 3
+              events:
+                - description: "The last chunk of the artifact"
+                  match: any_position
+                  artifact_update:
+                    lastChunk: true
+                    artifact:
+                      startGeneration: {gte: 1}
+                      endGeneration: {gte: 1}
+                  capture:
+                    generation: artifact_update.generation
+                    endGeneration: artifact_update.artifact.endGeneration
+              each_event:
+                any_of:
+                  - artifact_update: {absent: true}
+                  - artifact_update:
+                      artifact:
+                        startGeneration: {gte: 1}
+                        endGeneration: {gte: 1}
+        assertions:
+          - id: last-chunk
+            description: "The end generation of the last chunk is the generation of that event"
+            source: "{{stream.endGeneration}}"
+            match: {gte: "{{stream.generation}}", lte: "{{stream.generation}}"}

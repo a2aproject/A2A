@@ -655,3 +655,105 @@ suites:
                       taskId: "task-se-001"
                       status:
                         state: TASK_STATE_COMPLETED
+
+      - id: CLIENT-PARSE-012
+        name: "Parse the A2A 1.1 timestamp fields of a task and its stream events"
+        description: >
+          Verifies the client can parse a subscription stream whose events carry the timestamps
+          A2A 1.1 adds: createdAt and updatedAt on the task, timestamp on each timeline entry,
+          updatedAt on an artifact, and timestamp on a message update and a status update. The
+          client must surface each value. Timestamps are compared as instants, so a client may
+          hold them as native time values and write them back in another valid form.
+        spec_ref: "docs/specification.md#328-task-timeline-semantics"
+        level: must
+        min_spec_version: "1.1"
+        tags: [client, parsing, streaming, timestamps]
+        steps:
+          - id: parse
+            client_response:
+              operation: subscribe_to_task
+              wire_stream:
+                - jsonrpc: "2.0"
+                  id: "req-012"
+                  result:
+                    task:
+                      id: "task-ts-001"
+                      contextId: "ctx-ts-001"
+                      status:
+                        state: TASK_STATE_WORKING
+                        timestamp: "2026-01-01T00:00:02Z"
+                      artifacts:
+                        - artifactId: "art-ts-1"
+                          parts:
+                            - text: "draft"
+                          startGeneration: "3"
+                          endGeneration: "3"
+                          role: ROLE_AGENT
+                          updatedAt: "2026-01-01T00:00:03Z"
+                      timeline:
+                        - message:
+                            messageId: "msg-ts-1"
+                            role: ROLE_USER
+                            parts:
+                              - text: "please start"
+                          generation: "1"
+                          timestamp: "2026-01-01T00:00:00Z"
+                        - status:
+                            state: TASK_STATE_WORKING
+                            timestamp: "2026-01-01T00:00:02Z"
+                          generation: "2"
+                          timestamp: "2026-01-01T00:00:02Z"
+                      generation: "3"
+                      createdAt: "2026-01-01T00:00:00Z"
+                      updatedAt: "2026-01-01T00:00:03Z"
+                - jsonrpc: "2.0"
+                  id: "req-012"
+                  result:
+                    messageUpdate:
+                      taskId: "task-ts-001"
+                      contextId: "ctx-ts-001"
+                      message:
+                        messageId: "msg-ts-2"
+                        role: ROLE_USER
+                        parts:
+                          - text: "more input"
+                      generation: "4"
+                      timestamp: "2026-01-01T00:00:04.250Z"
+                - jsonrpc: "2.0"
+                  id: "req-012"
+                  result:
+                    statusUpdate:
+                      taskId: "task-ts-001"
+                      contextId: "ctx-ts-001"
+                      status:
+                        state: TASK_STATE_COMPLETED
+                        timestamp: "2026-01-01T00:00:05Z"
+                      generation: "5"
+                      timestamp: "2026-01-01T00:00:05Z"
+            expect_parsed:
+              events:
+                type: array
+                count: 3
+                items:
+                  - task:
+                      id: "task-ts-001"
+                      createdAt: {gte: "2026-01-01T00:00:00Z", lte: "2026-01-01T00:00:00Z"}
+                      updatedAt: {gte: "2026-01-01T00:00:03Z", lte: "2026-01-01T00:00:03Z"}
+                      artifacts:
+                        - artifactId: "art-ts-1"
+                          updatedAt: {gte: "2026-01-01T00:00:03Z", lte: "2026-01-01T00:00:03Z"}
+                      timeline:
+                        - generation: {gte: 1, lte: 1}
+                          timestamp: {gte: "2026-01-01T00:00:00Z", lte: "2026-01-01T00:00:00Z"}
+                        - generation: {gte: 2, lte: 2}
+                          timestamp: {gte: "2026-01-01T00:00:02Z", lte: "2026-01-01T00:00:02Z"}
+                  - message_update:
+                      taskId: "task-ts-001"
+                      generation: {gte: 4, lte: 4}
+                      timestamp: {gte: "2026-01-01T00:00:04.250Z", lte: "2026-01-01T00:00:04.250Z"}
+                  - status_update:
+                      taskId: "task-ts-001"
+                      status:
+                        state: TASK_STATE_COMPLETED
+                      generation: {gte: 5, lte: 5}
+                      timestamp: {gte: "2026-01-01T00:00:05Z", lte: "2026-01-01T00:00:05Z"}

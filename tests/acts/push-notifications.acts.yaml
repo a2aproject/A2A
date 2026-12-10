@@ -729,3 +729,80 @@ suites:
                       generation: {gte: 1}
                   - message:
                       messageId: {type: string}
+
+      - id: PUSH-DELIV-004
+        name: "A StreamError is never delivered to a push notification webhook"
+        description: >
+          Opens a gRPC live exchange whose opening request registers a push configuration, then
+          has the agent decline one message with a StreamError. A StreamError is returned only
+          to the caller that sent the rejected request, so no delivery to the webhook may be an
+          error event. The webhook is read up to the delivery that reports the completed task,
+          which comes after the rejection. gRPC only, as for STREAM-LIVE-008. Tentative: the A2A
+          binding sections do not yet list SendLiveMessage.
+        spec_ref: "docs/specification.md#3112-send-live-message"
+        level: must
+        min_spec_version: "1.1"
+        tags: [push, live, stream-error, delivery, tentative]
+        transport: [grpc]
+        runner_requirements: [live_stream, webhook_endpoint]
+        requires_behaviors: [tck-live-reject]
+        preconditions:
+          capabilities:
+            streaming: true
+            pushNotifications: true
+        steps:
+          - id: exchange
+            live:
+              open:
+                send_message:
+                  message:
+                    role: ROLE_USER
+                    parts:
+                      - text: "tck-live-reject rejection kept off the webhook"
+                  configuration:
+                    taskPushNotificationConfig:
+                      url: "{{webhookUrl}}"
+                      protocolVersion: "1.1"
+              uplink:
+                - id: declined
+                  send_message:
+                    message:
+                      role: ROLE_USER
+                      messageId: "push-rejected-message"
+                      taskId: "{{exchange.taskId}}"
+                      parts:
+                        - text: "reject this one"
+                - id: finish
+                  after_event:
+                    error:
+                      referenceId: "push-rejected-message"
+                  send_message:
+                    message:
+                      role: ROLE_USER
+                      taskId: "{{exchange.taskId}}"
+                      parts:
+                        - text: "done"
+            capture:
+              taskId: task.id
+            expect_stream:
+              timeout_ms: 30000
+              events:
+                - description: "The caller receives the StreamError on its own exchange"
+                  match: any_position
+                  error:
+                    referenceId: "push-rejected-message"
+              final_event:
+                status:
+                  state: TASK_STATE_COMPLETED
+          - id: no-stream-error-pushed
+            expect_webhook:
+              task_id: "{{exchange.taskId}}"
+              min_count: 1
+              timeout_ms: 20000
+              events:
+                - description: "Deliveries are read up to the one that reports the completed task"
+                  match: any_position
+                  status:
+                    state: TASK_STATE_COMPLETED
+              each_event:
+                error: {absent: true}

@@ -739,17 +739,14 @@ suites:
         description: >
           Records the generation of a task that holds in TASK_STATE_WORKING, advances the task by
           adding a client message, and subscribes with lastSeenGeneration set to the recorded
-          value. The subscription must succeed, must not deliver an update at or below that
-          generation, and must follow the task to completion. Open point: the 1.1.0-rc text says
-          the server replays only what followed and never opens with a Task snapshot, while
-          pending A2A change 2411 lets it either continue from that generation or open with a
-          snapshot. The test accepts both, so a Task snapshot is allowed if its generation is not
-          below the one sent.
-        spec_ref: "specification/a2a.proto: message SubscribeToTaskRequest"
+          value. The generation is a hint: the server must either continue from it or open with
+          a Task snapshot, and must not fail the subscription. No update at or below the
+          recorded generation may be delivered, a Task snapshot is allowed if its generation is
+          not below it, and the subscription must follow the task to completion.
+        spec_ref: "docs/specification.md#316-subscribe-to-task"
         level: must
         min_spec_version: "1.1"
-        tags: [streaming, subscribe, generation, tentative]
-        origin: "https://github.com/a2aproject/A2A/pull/2411"
+        tags: [streaming, subscribe, generation]
         requires_behaviors: [tck-hold-working]
         preconditions:
           capabilities:
@@ -831,16 +828,14 @@ suites:
         name: "Resubscribe after a disconnect with the generation of the last event seen"
         description: >
           A client reads the first event of a subscription, remembers its generation and hangs up,
-          then subscribes again with lastSeenGeneration set to that value. The new subscription
-          must deliver nothing older than that generation and follow the task to completion. This
-          is the A2A 1.1 counterpart of STREAM-RESUB-001. Open point: under the 1.1.0-rc text the
-          server replays only what followed that generation, under pending A2A change 2411 it may
-          instead open with a Task snapshot; the test accepts both.
-        spec_ref: "specification/a2a.proto: message SubscribeToTaskRequest"
+          then subscribes again with lastSeenGeneration set to that value. The server may
+          continue from that generation or open with a Task snapshot. Either way the new
+          subscription must deliver nothing older than that generation and follow the task to
+          completion. This is the A2A 1.1 counterpart of STREAM-RESUB-001.
+        spec_ref: "docs/specification.md#316-subscribe-to-task"
         level: must
         min_spec_version: "1.1"
-        tags: [streaming, resubscribe, generation, tentative]
-        origin: "https://github.com/a2aproject/A2A/pull/2411"
+        tags: [streaming, resubscribe, generation]
         runner_requirements: [stream_disconnect]
         requires_behaviors: [tck-hold-working]
         preconditions:
@@ -897,6 +892,220 @@ suites:
                       generation: {gt: "{{interrupted.generation}}"}
                   - message_update:
                       generation: {gt: "{{interrupted.generation}}"}
+              final_event:
+                status:
+                  state: TASK_STATE_COMPLETED
+
+      - id: STREAM-SUB-006
+        name: "A subscription that continues from lastSeenGeneration delivers every later event without a gap"
+        description: >
+          Records the generation of a task that holds in TASK_STATE_WORKING, adds a client
+          message, and subscribes with lastSeenGeneration set to the recorded value. The server
+          may continue from that generation or open with a Task snapshot. If it continues, the
+          first event must be the message_update for the client message, exactly one above the
+          recorded generation, because nothing else changed the task in between. Either way the
+          generation must rise by exactly one from each event to the next. STREAM-SUB-005
+          checks that nothing older is delivered; this test checks that nothing is skipped. The
+          test needs the client message to be delivered as a message_update, which the A2A text
+          states without a requirement keyword, so the level is should.
+        spec_ref: "docs/specification.md#316-subscribe-to-task"
+        level: should
+        min_spec_version: "1.1"
+        tags: [streaming, subscribe, generation]
+        requires_behaviors: [tck-hold-working]
+        preconditions:
+          capabilities:
+            streaming: true
+        steps:
+          - id: start
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-hold-working 8000 continue without a gap"
+              configuration:
+                returnImmediately: true
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+            capture:
+              taskId: task.id
+              contextId: task.contextId
+          - id: wait-for-working
+            description: "The generation is recorded once the task is working and holding still"
+            operation: get_task
+            params:
+              id: "{{start.taskId}}"
+            expect:
+              status: 200
+              body:
+                generation: {gte: 1}
+            capture:
+              generation: generation
+            repeat:
+              until: "status.state == TASK_STATE_WORKING"
+              max_attempts: 10
+              delay_ms: 200
+          - id: add-message
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                taskId: "{{start.taskId}}"
+                contextId: "{{start.contextId}}"
+                parts:
+                  - text: "the only change while the task holds"
+              configuration:
+                returnImmediately: true
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{start.taskId}}"
+          - id: after-message
+            description: "Reads the generation the client message produced"
+            operation: get_task
+            params:
+              id: "{{start.taskId}}"
+            expect:
+              status: 200
+              body:
+                generation: {gt: "{{wait-for-working.generation}}"}
+            capture:
+              generation: generation
+          - id: resume
+            operation: subscribe_to_task
+            params:
+              id: "{{start.taskId}}"
+              lastSeenGeneration: "{{wait-for-working.generation}}"
+            expect_stream:
+              timeout_ms: 30000
+              min_count: 1
+              ordering: contiguous_generation
+              events:
+                - description: "The stream opens with a snapshot, or continues with the client message"
+                  index: 0
+                  any_of:
+                    - task:
+                        id: "{{start.taskId}}"
+                        generation: {gte: "{{after-message.generation}}"}
+                    - message_update:
+                        generation: {gte: "{{after-message.generation}}", lte: "{{after-message.generation}}"}
+              final_event:
+                status:
+                  state: TASK_STATE_COMPLETED
+
+      - id: STREAM-MSGUPD-003
+        name: "A streaming response left open at INPUT_REQUIRED reports the client's answer as a message_update"
+        description: >
+          Keeps a streaming response open while its task waits in TASK_STATE_INPUT_REQUIRED,
+          then answers the task with a separate request. The client of that stream negotiated
+          A2A 1.1, so the answer should reach it as a message_update with role ROLE_USER before
+          the task completes. STREAM-MSGUPD-001 covers a subscription; this test covers the
+          stream of the request that created the task. The test also needs the stream to stay
+          open at INPUT_REQUIRED, as STREAM-OPEN-002 does, and a server that closes it fails
+          here too. The delivery is stated without a requirement keyword, so the level is
+          should.
+        spec_ref: "docs/specification.md#328-task-timeline-semantics"
+        level: should
+        min_spec_version: "1.1"
+        tags: [streaming, interrupted, timeline]
+        runner_requirements: [concurrent_requests]
+        requires_behaviors: [tck-stream-input-required]
+        preconditions:
+          capabilities:
+            streaming: true
+        steps:
+          - id: stream
+            operation: send_streaming_message
+            background: true
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-stream-input-required answer reported on the stream"
+            capture:
+              taskId: task.id
+            expect_stream:
+              timeout_ms: 30000
+              ordering: [monotonic_state, monotonic_generation]
+              events:
+                - description: "The client's answer is reported to the open stream"
+                  match: any_position
+                  message_update:
+                    message:
+                      role: ROLE_USER
+                      parts:
+                        - text: "the requested input"
+              final_event:
+                status:
+                  state: TASK_STATE_COMPLETED
+          - id: wait-for-input-required
+            operation: get_task
+            params:
+              id: "{{stream.taskId}}"
+            expect:
+              status: 200
+              body:
+                id: "{{stream.taskId}}"
+            repeat:
+              until: status.state == TASK_STATE_INPUT_REQUIRED
+              max_attempts: 15
+              delay_ms: 1000
+          - id: answer
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                taskId: "{{stream.taskId}}"
+                parts:
+                  - text: "the requested input"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{stream.taskId}}"
+
+      - id: STREAM-ART-001
+        name: "Every artifact update for an agent-written artifact carries role ROLE_AGENT"
+        description: >
+          Streams a task that produces an artifact. A server must record who created an artifact
+          on every artifact it emits, so each artifact update must carry role ROLE_AGENT. An
+          unset role would leave the consumer to assume ROLE_AGENT, which is only meant for
+          artifacts written before A2A 1.1.
+        spec_ref: "docs/specification.md#321-sendmessagerequest"
+        level: must
+        min_spec_version: "1.1"
+        tags: [streaming, artifacts]
+        requires_behaviors: [tck-stream-basic]
+        preconditions:
+          capabilities:
+            streaming: true
+        steps:
+          - id: stream
+            operation: send_streaming_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-stream-basic role of agent artifacts"
+            expect_stream:
+              min_count: 3
+              events:
+                - description: "The stream carries an artifact update"
+                  match: any_position
+                  artifact_update:
+                    artifact:
+                      artifactId: {type: string}
+              each_event:
+                any_of:
+                  - artifact_update: {absent: true}
+                  - artifact_update:
+                      artifact:
+                        role: ROLE_AGENT
               final_event:
                 status:
                   state: TASK_STATE_COMPLETED
