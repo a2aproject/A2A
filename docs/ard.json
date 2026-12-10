@@ -1,33 +1,14 @@
 {
-  "specVersion": "0.91",
+  "specVersion": "1.0",
   "host": {
     "displayName": "A2A Protocol Curated Directory",
-    "identifier": "did:web:a2a-protocol.org",
-    "documentationUrl": "https://a2a-protocol.org/latest/topics/agent-directory/"
+    "identifier": "https://a2a-protocol.org",
+    "documentationUrl": "https://a2a-protocol.org/"
   },
   "entries": [
     {
       "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:activecampaign.com:a2a:agent",
-      "displayName": "ActiveCampaign",
-      "type": "application/a2a-agent-card+json",
-      "url": "https://www.activecampaign.com/.well-known/agent-card.json",
-      "description": "Email marketing, CRM, contact management, and marketing automation workflows (A2A v0.3, API key).",
-      "tags": ["a2a", "crm", "marketing", "saas"],
-      "capabilities": [
-        "Contact Management",
-        "Email Campaign Management",
-        "Marketing Automation",
-        "CRM and Deal Management"
-      ],
-      "representativeQueries": [
-        "manage CRM contacts and email campaigns over A2A",
-        "automate marketing workflows with ActiveCampaign"
-      ]
-    },
-    {
-      "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:a2a-protocol.org:testing:agentbin-echo",
+      "identifier": "urn:air:a2a-protocol.org:directory:agentbin-echo",
       "displayName": "AgentBin Echo Agent",
       "type": "application/a2a-agent-card+json",
       "url": "https://agentbin.greensmoke-1163cb63.eastus.azurecontainerapps.io/echo/.well-known/agent-card.json",
@@ -37,31 +18,42 @@
       "representativeQueries": [
         "test basic A2A v1.0 client connectivity",
         "unauthenticated A2A echo test agent"
-      ]
+      ],
+      "metadata": {
+        "curatedListing": true,
+        "publisherUrl": "https://github.com/darrelmiller/agentbin"
+      }
     },
     {
       "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:a2a-protocol.org:testing:agentbin-spec",
+      "identifier": "urn:air:a2a-protocol.org:directory:agentbin-spec",
       "displayName": "AgentBin Spec Agent",
       "type": "application/a2a-agent-card+json",
       "url": "https://agentbin.greensmoke-1163cb63.eastus.azurecontainerapps.io/spec/.well-known/agent-card.json",
-      "description": "Public unauthenticated A2A v1.0 test bed covering 8 interaction patterns including streaming, multi-turn, and cancellation.",
+      "description": "Public unauthenticated A2A v1.0 test bed covering 8 skills including streaming, multi-turn, cancellation, and error states.",
       "tags": ["a2a", "testing", "developer", "v1.0", "conformance"],
       "capabilities": [
         "message-only",
         "task-lifecycle",
+        "task-failure",
         "task-cancel",
         "multi-turn",
-        "streaming"
+        "streaming",
+        "long-running",
+        "data-types"
       ],
       "representativeQueries": [
         "test A2A v1.0 streaming and task lifecycle",
         "public A2A compliance test bed agent"
-      ]
+      ],
+      "metadata": {
+        "curatedListing": true,
+        "publisherUrl": "https://github.com/darrelmiller/agentbin"
+      }
     },
     {
       "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:atlassian.com:a2a:rovo",
+      "identifier": "urn:air:a2a-protocol.org:directory:atlassian-rovo",
       "displayName": "Atlassian Rovo",
       "type": "application/a2a-agent-card+json",
       "url": "https://a2a.atlassian.com/.well-known/agent.json",
@@ -71,104 +63,11 @@
       "representativeQueries": [
         "search Jira issues and Confluence pages via A2A",
         "connect to Atlassian Rovo over A2A"
-      ]
-    },
-    {
-      "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:cloudflare.com:a2a:site-agent",
-      "displayName": "Cloudflare Site Agent",
-      "type": "application/a2a-agent-card+json",
-      "url": "https://cloudflare.com/.well-known/agent.json",
-      "description": "Public agent providing machine-readable site context and page markdown endpoints for Cloudflare.",
-      "tags": ["a2a", "cloud", "developer", "docs"],
-      "capabilities": ["Site Context", "Page Markdown"],
-      "representativeQueries": [
-        "fetch Cloudflare site context and markdown for agents",
-        "Cloudflare public agent card"
-      ]
-    },
-    {
-      "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:coinpaprika.com:a2a:market-data",
-      "displayName": "CoinPaprika",
-      "type": "application/a2a-agent-card+json",
-      "url": "https://coinpaprika.com/.well-known/agent-card.json",
-      "description": "Cryptocurrency market data agent serving live prices, tickers, exchanges, and historical OHLCV data.",
-      "tags": ["a2a", "data", "finance", "market-data"],
-      "capabilities": [
-        "Current prices and tickers",
-        "Historical prices and OHLCV",
-        "Exchanges and markets"
       ],
-      "representativeQueries": [
-        "query live crypto prices and market tickers via agent card",
-        "historical OHLCV exchange market data"
-      ]
-    },
-    {
-      "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:jerry.ai:a2a:insurance",
-      "displayName": "Jerry Insurance",
-      "type": "application/a2a-agent-card+json",
-      "url": "https://jerry.ai/.well-known/agent-card.json",
-      "description": "US auto, home, and renters insurance quote comparison agent (A2A v1.0 HTTP+JSON).",
-      "tags": ["a2a", "insurance", "consumer", "v1.0"],
-      "capabilities": ["Connect to Jerry MCP"],
-      "representativeQueries": [
-        "compare US car and home insurance quotes via A2A",
-        "Jerry Insurance A2A v1.0 agent"
-      ]
-    },
-    {
-      "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:pydantic.dev:a2a:logfire",
-      "displayName": "Pydantic (Logfire)",
-      "type": "application/a2a-agent-card+json",
-      "url": "https://pydantic.dev/.well-known/agent-card.json",
-      "description": "Observability and telemetry agent for querying Logfire traces, dashboards, alerts, and feature flags (A2A v0.3, OAuth 2.0).",
-      "tags": ["a2a", "observability", "developer", "python"],
-      "capabilities": [
-        "Query telemetry data",
-        "Manage dashboards",
-        "Manage alerts",
-        "Manage feature flags"
-      ],
-      "representativeQueries": [
-        "query Logfire telemetry and alerts via A2A",
-        "Pydantic observability agent card"
-      ]
-    },
-    {
-      "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:stacklok.com:a2a:platform",
-      "displayName": "Stacklok",
-      "type": "application/a2a-agent-card+json",
-      "url": "https://stacklok.com/.well-known/agent-card.json",
-      "description": "Enterprise MCP and agent security platform agent card for supply-chain and runtime governance.",
-      "tags": ["a2a", "security", "enterprise", "mcp"],
-      "capabilities": ["Enterprise MCP Security"],
-      "representativeQueries": [
-        "Stacklok enterprise MCP security agent",
-        "secure agent platform governance"
-      ]
-    },
-    {
-      "@context": "https://agenticresourcediscovery.org/context/v1",
-      "identifier": "urn:air:surrealdb.com:a2a:cloud",
-      "displayName": "SurrealDB",
-      "type": "application/a2a-agent-card+json",
-      "url": "https://surrealdb.com/.well-known/agent-card.json",
-      "description": "SurrealDB Cloud agent for instance management, SurrealQL execution, schema inspection, and diagnostics (A2A v1.0).",
-      "tags": ["a2a", "database", "developer", "v1.0"],
-      "capabilities": [
-        "Cloud instance management",
-        "SurrealQL query execution",
-        "Schema and catalogue inspection"
-      ],
-      "representativeQueries": [
-        "run SurrealQL queries and manage SurrealDB Cloud instances",
-        "SurrealDB A2A agent card"
-      ]
+      "metadata": {
+        "curatedListing": true,
+        "publisherUrl": "https://www.atlassian.com"
+      }
     },
     {
       "@context": "https://agenticresourcediscovery.org/context/v1",
@@ -178,7 +77,7 @@
       "url": "https://raw.githubusercontent.com/a2aproject/a2a-cli/main/skills/a2a-cli/SKILL.md",
       "description": "Official Agent Skill teaching coding agents how to discover Agent Cards, send messages, and manage tasks with a2a-cli.",
       "tags": ["a2a", "skill", "cli", "official"],
-      "capabilities": ["a2a card", "a2a send", "a2a tasks"],
+      "capabilities": ["a2a card get", "a2a send", "a2a tasks"],
       "representativeQueries": [
         "interact with remote A2A agents using a2a-cli",
         "fetch an Agent Card and stream A2A tasks from the terminal"

@@ -54,7 +54,7 @@ The launch of A2A has sparked lively discussions and positive reactions across v
 
 ## A2A Integrations
 
-These agentic frameworks have built-in A2A integration, making it easy to get started. For the expanded directory (including a live ARD Agent Finder, public Agent Cards, A2A clients, and 30+ framework integrations), see the **[A2A Agent Directory & Discovery Finder](topics/agent-directory.md)**.
+These agentic frameworks have built-in A2A integration, making it easy to get started. For the expanded directory (including a live ARD Agent Finder, public Agent Cards, A2A clients, and framework integrations), see the **[A2A Agent Directory & Discovery Finder](topics/agent-directory.md)**.
 
 - [Agent Development Kit (ADK)](https://adk.dev/a2a/)
 - [Agno](https://docs.agno.com/agent-os/interfaces/a2a/introduction)
@@ -67,12 +67,12 @@ These agentic frameworks have built-in A2A integration, making it easy to get st
 - [LangGraph](https://docs.langchain.com/langsmith/server-a2a)
 - [LiteLLM](https://docs.litellm.ai/docs/a2a)
 - [Locus](https://locusagents.ai/concepts/multi-agent/a2a/)
-- [Microsoft Agent Framework](https://learn.microsoft.com/en-us/agent-framework/user-guide/agents/agent-types/a2a-agent)
+- [Microsoft Agent Framework](https://learn.microsoft.com/en-us/agent-framework/integrations/by-component/agent-services/a2a)
 - [Noorle](https://noorle.com/docs/reference/a2a/overview)
-- [Pydantic AI](https://pydantic.dev/docs/ai/overview/)
+- [Pydantic AI](https://ai.pydantic.dev/a2a/)
 - [Quilzo](https://quilzo.github.io/a2a/)
 - [Slide (Tyler)](https://slide.mintlify.app/guides/a2a-integration)
-- [Strands Agents](https://strandsagents.com/docs/user-guide/concepts/multi-agent/agent-to-agent/)
+- [Strands Agents](https://strandsagents.com/latest/documentation/docs/user-guide/concepts/multi-agent/agent-to-agent/)
 
 ## Community SDKs
 
