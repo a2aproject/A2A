@@ -46,6 +46,7 @@ collaborate effectively with each other and with users.
 - [C3 AI](https://c3.ai)
 - [Capgemini](https://www.capgemini.com)
 - [Chronosphere](https://chronosphere.io)
+- [Cipher & Row](https://vernot.dev)
 - [Cisco](https://www.cisco.com/)
 - [Codimite PTE LTD](https://codimite.ai/)
 - [Cognigy](https://www.cognigy.com/)
