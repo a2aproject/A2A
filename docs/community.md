@@ -54,7 +54,7 @@ The launch of A2A has sparked lively discussions and positive reactions across v
 
 ## A2A Integrations
 
-These agentic frameworks have built-in A2A integration, making it easy to get started:
+These agentic frameworks have built-in A2A integration, making it easy to get started. For the expanded directory (including a live ARD Agent Finder, public Agent Cards, A2A clients, and 30+ framework integrations), see the **[A2A Agent Directory & Discovery Finder](topics/agent-directory.md)**.
 
 - [Agent Development Kit (ADK)](https://adk.dev/a2a/)
 - [Agno](https://docs.agno.com/agent-os/interfaces/a2a/introduction)
