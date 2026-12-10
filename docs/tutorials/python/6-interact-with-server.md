@@ -10,19 +10,19 @@ The `test_client.py` script demonstrates how to:
 2. Create a client using `create_client`.
 3. Send both `Send Message` and `Send Streaming Message` requests.
 
-Open a **new terminal window**, activate your virtual environment, and navigate to the `a2a-samples` directory.
-
-Activate the virtual environment (be sure to do this in the same directory where you created it):
+Open a **new terminal window**, navigate to the `a2a-samples` directory, and activate the virtual environment you created there in step 2:
 
 === "Mac/Linux"
 
     ```sh
+    cd a2a-samples
     source .venv/bin/activate
     ```
 
 === "Windows"
 
     ```powershell
+    cd a2a-samples
     .venv\Scripts\activate
     ```
 
