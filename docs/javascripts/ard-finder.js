@@ -42,6 +42,59 @@
     }
   }
 
+  async function fetchLocalArdCatalog(ardUrl, filterQuery, typeFilter) {
+    const resp = await fetch(ardUrl, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    });
+    if (!resp.ok) {
+      throw new Error("Local ARD catalog returned HTTP " + resp.status);
+    }
+    const data = await resp.json();
+    const entries = Array.isArray(data.entries) ? data.entries : [];
+    const needle = filterQuery.trim().toLowerCase();
+
+    const filtered = entries.filter((entry) => {
+      if (typeFilter && entry.type !== typeFilter) {
+        return false;
+      }
+      if (!needle) {
+        return true;
+      }
+      const hay = [
+        entry.displayName || "",
+        entry.description || "",
+        entry.url || "",
+        entry.identifier || "",
+        entry.type || "",
+        Array.isArray(entry.tags) ? entry.tags.join(" ") : "",
+        Array.isArray(entry.capabilities) ? entry.capabilities.join(" ") : "",
+        Array.isArray(entry.representativeQueries)
+          ? entry.representativeQueries.join(" ")
+          : "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(needle);
+    });
+
+    return {
+      totalFetched: entries.length,
+      items: filtered.slice(0, MAX_RESULTS).map((entry) => ({
+        name: entry.displayName || entry.identifier || "Unnamed Resource",
+        description: entry.description || "",
+        url: entry.url || "",
+        type: entry.type || "application/a2a-agent-card+json",
+        badge:
+          entry.type === "application/agent-skills+md"
+            ? "A2A Skill"
+            : "Curated Agent Card",
+        identifier: entry.identifier || "",
+        isA2aCard: entry.type === "application/a2a-agent-card+json",
+      })),
+    };
+  }
+
   async function fetchOraA2aCards(filterQuery) {
     const filterExpr = "type = 'application/a2a-agent-card+json'";
     const url =
@@ -236,6 +289,7 @@
 
     roots.forEach((root) => {
       root.dataset.ardReady = "true";
+      const ardUrl = root.dataset.ardUrl || "../../ard.json";
       const form = root.querySelector("[data-ard-form]");
       const registrySelect = root.querySelector("[data-ard-registry]");
       const queryInput = root.querySelector("[data-ard-query]");
@@ -248,12 +302,26 @@
         const registry = registrySelect.value;
         const query = queryInput.value || "";
         submitBtn.disabled = true;
-        statusEl.textContent = "Querying live ARD registry...";
+        statusEl.textContent = "Querying ARD source...";
         resultsEl.textContent = "";
 
         try {
           let payload;
-          if (registry === "ora-a2a") {
+          if (registry === "a2a-curated") {
+            payload = await fetchLocalArdCatalog(ardUrl, query, null);
+          } else if (registry === "a2a-curated-cards") {
+            payload = await fetchLocalArdCatalog(
+              ardUrl,
+              query,
+              "application/a2a-agent-card+json",
+            );
+          } else if (registry === "a2a-curated-skills") {
+            payload = await fetchLocalArdCatalog(
+              ardUrl,
+              query,
+              "application/agent-skills+md",
+            );
+          } else if (registry === "ora-a2a") {
             payload = await fetchOraA2aCards(query);
           } else if (registry === "ora-search") {
             payload = await fetchOraSearch(query);
@@ -264,16 +332,16 @@
           statusEl.textContent =
             "Showing " +
             payload.items.length +
-            " live result(s) (fetched " +
+            " result(s) (from " +
             payload.totalFetched +
-            " from registry).";
+            " indexed entries).";
           renderResults(resultsEl, payload.items);
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
           statusEl.textContent =
-            "Live registry request failed: " +
+            "Registry request failed: " +
             msg +
-            ". You can still query this registry directly using the CLI commands below.";
+            ". You can still query registries directly using the CLI commands below.";
         } finally {
           submitBtn.disabled = false;
         }
@@ -286,71 +354,20 @@
 
       presetBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
-          registrySelect.value = btn.dataset.ardPresetRegistry || "ora-a2a";
+          registrySelect.value = btn.dataset.ardPresetRegistry || "a2a-curated";
           queryInput.value = btn.dataset.ardPresetQuery || "";
           runSearch();
         });
       });
+
+      // Populate initial results from the local A2A ARD manifest on load.
+      runSearch();
     });
   }
 
-  function initDirectoryFilter() {
-    const containers = document.querySelectorAll(
-      "[data-directory-filter]:not([data-filter-ready])",
-    );
-
-    containers.forEach((container) => {
-      container.dataset.filterReady = "true";
-      const input = container.querySelector("[data-directory-filter-input]");
-      const countEl = container.querySelector("[data-directory-filter-count]");
-      const article = container.closest("article") || document;
-
-      // Filter tables that appear after the filter widget on the page.
-      const allTables = Array.from(article.querySelectorAll("table"));
-      const curatedTables = allTables.filter(
-        (tbl) =>
-          Boolean(
-            container.compareDocumentPosition(tbl) &
-              Node.DOCUMENT_POSITION_FOLLOWING,
-          ),
-      );
-
-      function applyFilter() {
-        const needle = (input.value || "").trim().toLowerCase();
-        let shown = 0;
-        let total = 0;
-
-        curatedTables.forEach((tbl) => {
-          const rows = Array.from(tbl.querySelectorAll("tbody tr"));
-          rows.forEach((row) => {
-            total += 1;
-            const match =
-              !needle || (row.textContent || "").toLowerCase().includes(needle);
-            row.hidden = !match;
-            if (match) {
-              shown += 1;
-            }
-          });
-        });
-
-        countEl.textContent = needle
-          ? shown + " of " + total + " entries match"
-          : total + " curated entries";
-      }
-
-      input.addEventListener("input", applyFilter);
-      applyFilter();
-    });
-  }
-
-  function boot() {
-    initArdFinder();
-    initDirectoryFilter();
-  }
-
-  boot();
+  initArdFinder();
 
   if (typeof window.document$ !== "undefined") {
-    window.document$.subscribe(boot);
+    window.document$.subscribe(initArdFinder);
   }
 })();
