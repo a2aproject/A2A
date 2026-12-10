@@ -3,7 +3,7 @@
 To collaborate using the Agent2Agent (A2A) protocol, AI agents need to first find each other and understand their capabilities. A2A standardizes agent self-descriptions through the **[Agent Card](../specification.md#8-agent-discovery-the-agent-card)**. However, discovery methods for these Agent Cards vary by environment and requirements. The Agent Card defines what an agent offers. Various strategies exist for a client agent to discover these cards. The choice of strategy depends on the deployment environment and security requirements.
 
 !!! tip "Find Live Agents, Clients, and Integrations"
-    Looking for publicly accessible A2A Agent Cards, a live [Agentic Resource Discovery (ARD)](https://agenticresourcediscovery.org/) search finder, A2A clients, or native framework integrations? See the **[A2A Agent Directory & Discovery Finder](agent-directory.md)**.
+    Looking for publicly accessible A2A Agent Cards, a live [Agentic Resource Discovery (ARD)](https://agenticresourcediscovery.org/) search finder, A2A clients, or framework integrations? See the **[A2A Agent Directory & Discovery Finder](agent-directory.md)**.
 
 ## The Role of the Agent Card
 
