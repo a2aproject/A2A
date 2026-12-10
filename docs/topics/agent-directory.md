@@ -134,18 +134,22 @@ This is a sample of A2A agents with publicly reachable Agent Cards, alongside ma
 
 ---
 
-## A2A Clients & Bridges
+## A2A Clients, Gateways & Bridges
 
-Clients, CLIs, web inspectors, and protocol bridges for discovering, testing, and connecting to A2A agents.
+Clients, CLIs, web inspectors, agent meshes, AI gateways, and protocol bridges for discovering, routing, testing, and connecting to A2A agents.
 
 | Client / Tool | Maintainer | Category | Summary |
 | :--- | :--- | :--- | :--- |
-| **[`a2a-cli`](https://github.com/a2aproject/a2a-cli)** | `a2aproject` | CLI Client | Official Go CLI for fetching Agent Cards (`a2a card get`), sending messages, streaming SSE, and managing tasks. Includes an Agent Skill. |
-| **[`a2a-serve`](https://github.com/a2aproject/a2a-serve)** | `a2aproject` | Coding-Agent Bridge | Runs ACP coding agents (Claude Code, OpenCode) in sandboxes and exposes them over A2A, Tailscale, Agent Mesh, or messengers. |
+| **[`a2a-cli`](https://github.com/a2aproject/a2a-cli)** | `a2aproject` | CLI Client | Official Go CLI for fetching Agent Cards (`a2a card get`), sending messages, streaming SSE, and managing tasks. Includes a coding-agent skill. |
+| **[`a2a-serve`](https://github.com/a2aproject/a2a-serve)** | `a2aproject` | Coding-Agent & Bot Bridge | Runs ACP coding agents (Claude Code, OpenCode, Copilot CLI, Antigravity CLI) in sandboxes and bridges messengers (Telegram, Discord, email) and webhook-woken personal bots (Dots, Grokbot, Muse) over A2A, Tailscale, Agent Mesh, or SLIM. |
 | **[AgentBridge](https://github.com/a2aproject/agentbridge)** | `a2aproject` | Interconnect CLI & Runtime | Rust CLI wrapping terminal coding agents (Claude Code, Copilot, Codex, Cursor Agent, Goose, OpenCode) as DID-signed A2A peers. |
 | **[A2A Inspector](https://github.com/a2aproject/a2a-inspector)** | `a2aproject` | Web Validation UI | Official browser debugger for inspecting Agent Cards, validating compliance, and viewing live JSON-RPC and SSE traffic. |
 | **[A2A Gateway](https://github.com/a2aproject/a2a-gateway)** | `a2aproject` | Channel Gateway | Official gateway connecting A2A agents to external communication channels. |
 | **[A2A TCK](https://github.com/a2aproject/a2a-tck)** | `a2aproject` | Conformance Client | Official Technology Compatibility Kit for automated protocol compliance testing. |
+| **[Agent Mesh](https://github.com/google/agentmesh)** | Google | Agent Mesh & Relay | Private peer-to-peer libp2p mesh for AI agents (`type: a2a`) that rewrites Agent Card URLs across NAT/relays and pairs with `a2a-serve`. [A2A Chat Example](https://github.com/google/agentmesh/tree/main/development/examples/chat-a2a) |
+| **[`agentgateway`](https://agentgateway.dev/docs/standalone/latest/documentation/agent/a2a/)** | Linux Foundation | AI & Agent Gateway | Open-source Rust AI data plane with native A2A, MCP, and LLM routing, security policies, and telemetry; pairs with [kagent](https://kagent.dev/) in Kubernetes. [Homepage](https://agentgateway.dev/) |
+| **[Agent Router](https://theagentrouter.ai/docs/capabilities/a2a)** | AAIF (Envoy) | AI & Agent Gateway (Preview) | Formerly Envoy AI Gateway (co-created by Tetrate and Bloomberg); preview A2A routing for Agent Cards, JSON-RPC, and SSE via Envoy's `envoy.filters.http.a2a` filter. |
+| **[LiteLLM](https://docs.litellm.ai/docs/a2a)** | LiteLLM | AI & Agent Gateway | Unified LLM proxy and A2A Agent Gateway bridging A2A v0.3 and v1.0 clients with cost tracking, iteration budgets, and RBAC across hosted agent backends. |
 | **[Gemini CLI](https://github.com/google-gemini/gemini-cli/blob/main/docs/core/remote-agents.md)** | `google-gemini` | Terminal Coding Agent | Open-source terminal agent supporting declarative A2A remote subagents (`kind: remote`, `agent_card_url`) in `.gemini/agents/*.md`. |
 | **[Agent Stack (BeeAI) UI](https://github.com/i-am-bee/agentstack)** | Linux Foundation AI & Data | Web UI & Platform | Open-source web client and platform for discovering and running A2A agents with UI extensions. |
 | **[`a2abridge`](https://github.com/darrelmiller/a2abridge)** | Community | MCP-to-A2A Bridge | MCP server exposing remote A2A agents as tools for any MCP client. |
@@ -175,7 +179,7 @@ Agent and application frameworks with verified A2A documentation, official exten
 | **[Genkit](https://github.com/a2aproject/a2a-samples/tree/main/samples/js/src/agents/movie-agent)** | TypeScript | Sample | Open-source AI framework demonstrated with an A2A agent in `a2a-samples`. |
 | **[Hector](https://github.com/verikod/hector)** | Go | Native | Go multi-agent framework with built-in A2A protocol support. |
 | **[Heym](https://heym.run/docs/reference/a2a)** | Multi | Native | Agent runtime with native A2A reference integration. |
-| **[kagent](https://kagent.dev/docs/kagent/0.x/concepts/agents/)** | Go, Python (Kubernetes) | Native | Kubernetes-native agentic framework that discovers and invokes cluster agents over A2A. |
+| **[kagent](https://kagent.dev/docs/kagent/0.x/concepts/agents/)** | Go, Python (Kubernetes) | Native | Kubernetes-native agentic framework that discovers and invokes cluster agents over A2A (pairs with [`agentgateway`](https://agentgateway.dev/)). |
 | **[Koog](https://docs.koog.ai/a2a-protocol-overview/)** | Kotlin (JVM / Multiplatform) | Native | JetBrains' Kotlin agent framework with native A2A client and server modules. |
 | **[LangChain4j](https://docs.langchain4j.dev/tutorials/agents/#a2a-integration)** | Java | Native | Java agent framework with A2A integration in its `langchain4j-agentic-a2a` module (alongside `langchain4j-agentic`). |
 | **[LangGraph](https://docs.langchain.com/langsmith/server-a2a)** | Python, TypeScript | Platform | LangGraph agents deployed on LangSmith Agent Server expose an A2A server endpoint. |
