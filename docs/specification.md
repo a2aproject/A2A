@@ -3459,7 +3459,7 @@ Objects used an inline `kind` field as a discriminator to identify the object ty
   "file": {
     "name": "diagram.png",
     "mimeType": "image/png",
-    "fileWithBytes": "iVBORw0KGgo..."
+    "bytes": "iVBORw0KGgo..."
   }
 }
 ```
@@ -3492,7 +3492,7 @@ Objects now use the **JSON member name** itself to identify the type. The member
      - **Legacy:** `{ "kind": "text", "text": "..." }`
      - **Current:** `{ "text": "..." }` (member presence acts as discriminator)
    - **FilePart**:
-     - **Legacy:** `{ "kind": "file", "file": { "name": "...", "mimeType": "...", "fileWithBytes": "..." } }`
+     - **Legacy:** `{ "kind": "file", "file": { "name": "...", "mimeType": "...", "bytes": "..." } }`
      - **Current:** `{ "raw": "...", "filename": "...", "mediaType": "..." }` (or `url` instead of `raw`)
    - **DataPart**:
      - **Legacy:** `{ "kind": "data", "data": {...} }`

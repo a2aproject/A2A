@@ -289,7 +289,7 @@ The Part structure has been completely redesigned in v1.0. Instead of separate T
 {
   "kind": "file",
   "file": {
-    "fileWithUri": "https://example.com/doc.pdf",
+    "uri": "https://example.com/doc.pdf",
     "mimeType": "application/pdf"
   }
 }
@@ -341,14 +341,14 @@ The Part structure has been completely redesigned in v1.0. Instead of separate T
 - ✅ **NEW:** `mediaType` field (replaces `mimeType`) - available for all part types
 - ✅ **NEW:** `filename` field - available for all part types (not just files)
 - ✅ **NEW:** `raw` field for inline binary content (base64 in JSON)
-- ✅ **NEW:** `url` field for file references (replaces `file.fileWithUri`)
+- ✅ **NEW:** `url` field for file references (replaces `file.uri`)
 
 **Migration Examples:**
 
 ```typescript
 // v0.3.0
 const textPart = { kind: "text", text: "Hello" };
-const filePart = { kind: "file", file: { fileWithUri: "https://...", mimeType: "image/png" } };
+const filePart = { kind: "file", file: { uri: "https://...", mimeType: "image/png" } };
 const dataPart = { kind: "data", data: { key: "value" } };
 
 // v1.0
@@ -616,10 +616,10 @@ The most significant breaking change: TextPart, FilePart, and DataPart types hav
 if (part.kind === "text") {
   return part.text;
 } else if (part.kind === "file") {
-  if (part.file.fileWithUri) {
-    return fetchFile(part.file.fileWithUri);
+  if (part.file.uri) {
+    return fetchFile(part.file.uri);
   } else {
-    return part.file.fileWithBytes;
+    return part.file.bytes;
   }
 } else if (part.kind === "data") {
   return part.data;
