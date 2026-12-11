@@ -1187,10 +1187,13 @@ suites:
           Opens a gRPC live exchange on a task whose agent wrote an artifact that it does not
           let the client work on, then sends an update to that artifact on the uplink. An agent
           that does not allow the update must reject it, and on a live exchange it does so with
-          a StreamError that names the artifact. The exchange stays open, and "done" still
-          completes the task. gRPC only: the update carries no message, and an HTTP uplink call
-          is related to its exchange by the taskId of its message. Tentative: the A2A binding
-          sections do not yet list SendLiveMessage.
+          a StreamError that names the artifact. The update is held until the downlink shows
+          the artifact, in the opening Task snapshot, where it is the task's only artifact, or
+          in an artifact update: sent earlier, it would create a client artifact of that id,
+          which the agent may accept. The exchange stays open, and "done" still completes the
+          task. gRPC only: the update carries no message, and an HTTP uplink call is related to
+          its exchange by the taskId of its message. Tentative: the A2A binding sections do not
+          yet list SendLiveMessage.
         spec_ref: "docs/specification.md#321-sendmessagerequest"
         level: must
         min_spec_version: "1.1"
@@ -1213,7 +1216,15 @@ suites:
                       - text: "tck-artifact-owned stream-live-018-agent"
               uplink:
                 - id: edit
-                  description: "An update to the artifact the agent wrote"
+                  description: "An update to the artifact the agent wrote, once it exists"
+                  after_event:
+                    any_of:
+                      - task:
+                          artifacts:
+                            - artifactId: "stream-live-018-agent"
+                      - artifact_update:
+                          artifact:
+                            artifactId: "stream-live-018-agent"
                   send_message:
                     artifactUpdates:
                       - taskId: "{{exchange.taskId}}"
@@ -1243,6 +1254,91 @@ suites:
                   error:
                     referenceId: "stream-live-018-agent"
                     code: {type: string}
+              final_event:
+                status:
+                  state: TASK_STATE_COMPLETED
+
+      - id: STREAM-LIVE-019
+        name: "A request rejected with a StreamError does not advance the generation"
+        description: >
+          On a gRPC live exchange the agent declines one message with a StreamError, then echoes
+          a message sent after the rejection, and "done" completes the task. A StreamError must
+          not advance the generation. Every other change to the task reaches the downlink as one
+          event: a status update, an artifact update, or a message_update for an accepted client
+          message. The generation must therefore rise by exactly one from each event to the
+          next, and a rejection that advanced it shows as a gap. The test needs the client
+          messages to be delivered as message_update events, which the A2A text states without
+          a requirement keyword, so the level is should. STREAM-LIVE-015 checks that the
+          declined message leaves no trace in the task. gRPC only, as for STREAM-LIVE-008.
+          Tentative: the A2A binding sections do not yet list SendLiveMessage.
+        spec_ref: "docs/specification.md#3112-send-live-message"
+        level: should
+        min_spec_version: "1.1"
+        tags: [live, stream-error, generation, tentative]
+        transport: [grpc]
+        runner_requirements: [live_stream]
+        requires_behaviors: [tck-live-reject]
+        preconditions:
+          capabilities:
+            streaming: true
+        steps:
+          - id: exchange
+            live:
+              open:
+                send_message:
+                  message:
+                    role: ROLE_USER
+                    parts:
+                      - text: "tck-live-reject declined message keeps the generation"
+              uplink:
+                - id: declined
+                  send_message:
+                    message:
+                      role: ROLE_USER
+                      messageId: "stream-live-019-declined"
+                      taskId: "{{exchange.taskId}}"
+                      parts:
+                        - text: "reject this one"
+                - id: after-rejection
+                  after_event:
+                    error:
+                      referenceId: "stream-live-019-declined"
+                  send_message:
+                    message:
+                      role: ROLE_USER
+                      taskId: "{{exchange.taskId}}"
+                      parts:
+                        - text: "accepted after the rejection"
+                - id: finish
+                  after_event:
+                    status_update:
+                      status:
+                        message:
+                          parts:
+                            - text: "live-echo:1"
+                  send_message:
+                    message:
+                      role: ROLE_USER
+                      taskId: "{{exchange.taskId}}"
+                      parts:
+                        - text: "done"
+            capture:
+              taskId: task.id
+            expect_stream:
+              timeout_ms: 30000
+              ordering: contiguous_generation
+              events:
+                - description: "The declined message is rejected with a StreamError"
+                  match: any_position
+                  error:
+                    referenceId: "stream-live-019-declined"
+                    code: {type: string}
+                - description: "The message accepted after the rejection is delivered as a message_update"
+                  match: any_position
+                  message_update:
+                    message:
+                      parts:
+                        - text: "accepted after the rejection"
               final_event:
                 status:
                   state: TASK_STATE_COMPLETED

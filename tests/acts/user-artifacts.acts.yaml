@@ -504,8 +504,9 @@ suites:
           Creates a task with a client-written artifact of one part, then sends a second chunk
           for the same artifactId with append set to true. artifactId alone identifies the
           artifact, so the chunk must be added to it: the task holds one artifact with that id,
-          whose parts are the first chunk followed by the second. The A2A text states this
-          without a requirement keyword, so the level is should.
+          whose parts are the first chunk followed by the second. tck-user-artifact-echo writes
+          no artifact of its own, so that artifact is the only one the task holds. The A2A text
+          states this without a requirement keyword, so the level is should.
         spec_ref: "docs/specification.md#321-sendmessagerequest"
         level: should
         min_spec_version: "1.1"
@@ -566,30 +567,24 @@ suites:
                   message:
                     parts:
                       - text: "artifact-received:b"
+                artifacts: {count: 1}
             repeat:
               until: "status.message.parts[0].text == artifact-received:b"
               max_attempts: 10
               delay_ms: 300
             assertions:
               - id: one-artifact-with-both-chunks
-                description: "The second chunk was added to the artifact with the same id"
+                description: "The task's only artifact is the updated one, holding both chunks in order"
                 source: "{{read.response}}"
                 any:
                   path: "artifacts[*]"
                   match:
                     artifactId: "core-userart-008-input"
                     parts:
-                      - text: "a"
-                      - text: "b"
-              - id: no-second-artifact
-                description: "No artifact other than the one updated carries the second chunk"
-                source: "{{read.response}}"
-                none:
-                  path: "artifacts[*]"
-                  match:
-                    artifactId: {not: "core-userart-008-input"}
-                    parts:
-                      - text: "b"
+                      count: 2
+                      items:
+                        - text: "a"
+                        - text: "b"
 
       - id: CORE-USERART-009
         name: "A client update with append false replaces the artifact with the same artifactId"
@@ -597,7 +592,9 @@ suites:
           Creates a task with a client-written artifact, then sends an update for the same
           artifactId with append set to false. artifactId alone identifies the artifact, so the
           update must replace it: the task holds one artifact with that id, with only the new
-          part. The A2A text states this without a requirement keyword, so the level is should.
+          part. tck-user-artifact-echo writes no artifact of its own, so that artifact is the
+          only one the task holds. The A2A text states this without a requirement keyword, so
+          the level is should.
         spec_ref: "docs/specification.md#321-sendmessagerequest"
         level: should
         min_spec_version: "1.1"
@@ -657,13 +654,14 @@ suites:
                   message:
                     parts:
                       - text: "artifact-received:new"
+                artifacts: {count: 1}
             repeat:
               until: "status.message.parts[0].text == artifact-received:new"
               max_attempts: 10
               delay_ms: 300
             assertions:
               - id: replaced
-                description: "The artifact with that id holds only the new part"
+                description: "The task's only artifact is the replaced one, holding only the new part"
                 source: "{{read.response}}"
                 any:
                   path: "artifacts[*]"

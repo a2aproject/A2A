@@ -390,11 +390,14 @@ suites:
       - id: STREAM-TS-003
         name: "The deprecated status timestamp equals the timestamp of the status update that carried it"
         description: >
-          Streams a task to completion and records the timestamp of the status update that
-          completed it, then reads the task. While a server still populates the deprecated
-          status.timestamp, it must equal the timestamp of the status update that carried the
-          status, so the completed task's status.timestamp must be the same instant.
-          DM-SERIAL-001 already requires status.timestamp on a completed task.
+          Streams a task to completion and records two values of the status update that
+          completed it: its timestamp and the deprecated status.timestamp inside it. While a
+          server still populates status.timestamp, it must equal the timestamp of the status
+          update that carried the status, so the two must be the same instant, and the task
+          read afterwards must carry the same instant in its status.timestamp. A2A says servers
+          continue to populate status.timestamp throughout the 1.x line, and DM-SERIAL-001
+          already requires it on a completed task, so this test requires it in the status
+          update as well.
         spec_ref: "docs/specification.md#328-task-timeline-semantics"
         level: must
         min_spec_version: "1.1"
@@ -421,9 +424,11 @@ suites:
                   status_update:
                     status:
                       state: TASK_STATE_COMPLETED
+                      timestamp: {type: string}
                     timestamp: {type: string}
                   capture:
                     completedAt: status_update.timestamp
+                    statusAt: status_update.status.timestamp
           - id: read
             operation: get_task
             params:
@@ -434,6 +439,11 @@ suites:
                 status:
                   state: TASK_STATE_COMPLETED
                   timestamp: {gte: "{{stream.completedAt}}", lte: "{{stream.completedAt}}"}
+        assertions:
+          - id: same-event
+            description: "The status.timestamp in the status update is the timestamp of that update"
+            source: "{{stream.statusAt}}"
+            match: {gte: "{{stream.completedAt}}", lte: "{{stream.completedAt}}"}
 
       - id: STREAM-TS-004
         name: "A timeline entry has the timestamp of the event that delivered it"
