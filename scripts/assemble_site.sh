@@ -10,7 +10,7 @@ set -euo pipefail
 # Everything below is copied to its root so URLs stay unchanged.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DOCS_DIR="$ROOT_DIR/docs"
+DOCS_DIR="${DOCS_DIR:-$ROOT_DIR/docs}"
 
 # Individual files copied from docs/ to the site root.
 FILES_TO_DEPLOY=("404.html" "robots.txt" "sitemap.xml" "llms.txt" "llms-reference.txt" "llms-full.txt")
@@ -48,6 +48,37 @@ if [ -d "$REDIRECTS_DIR" ]; then
 else
   echo "[assemble_site] Warning: $REDIRECTS_DIR not found" >&2
 fi
+
+# If the Agent Directory page is not yet in the `latest` release tree, rewrite its
+# link in the deployed root and versioned llms.txt / llms-full.txt files to `/dev/`
+# so it never 404s; once a stable release publishes `latest/topics/agent-directory/`,
+# this becomes a no-op.
+LATEST_AGENT_DIR_URL="https://a2a-protocol.org/latest/topics/agent-directory/"
+DEV_AGENT_DIR_URL="https://a2a-protocol.org/dev/topics/agent-directory/"
+if [ ! -f "$SITE_DIR/latest/topics/agent-directory/index.html" ]; then
+  for llms_path in \
+    "$SITE_DIR"/llms.txt \
+    "$SITE_DIR"/llms-full.txt \
+    "$SITE_DIR"/*/llms.txt \
+    "$SITE_DIR"/*/llms-full.txt; do
+    if [ -f "$llms_path" ] && [ ! -L "$llms_path" ] && grep -Fq "$LATEST_AGENT_DIR_URL" "$llms_path"; then
+      sed "s|${LATEST_AGENT_DIR_URL}|${DEV_AGENT_DIR_URL}|g" \
+        "$llms_path" >"$llms_path.tmp"
+      mv "$llms_path.tmp" "$llms_path"
+      echo "[assemble_site] Pointed ${llms_path#"$SITE_DIR"/} agent-directory link to /dev/ (not yet in /latest/)" >&2
+    fi
+  done
+fi
+
+# Publish first-party a2aproject entries from DOCS_DIR/ard.json at /.well-known/ard.json.
+# Third-party curated listings (metadata.curatedListing: true) remain in the versioned
+# docs ard.json so ARD crawlers probing /.well-known/ard.json do not attribute external
+# Agent Cards to a2a-protocol.org.
+python3 "$ROOT_DIR/scripts/validate_agent_directory.py" \
+  --ard-path "$DOCS_DIR/ard.json" \
+  --doc-path "$DOCS_DIR/topics/agent-directory.md" \
+  --write-well-known "$SITE_DIR/.well-known/ard.json"
+echo "[assemble_site] Generated first-party .well-known/ard.json" >&2
 
 # Pages serves the artifact as-is; keep Jekyll from touching dot-directories
 # such as .well-known.

@@ -13,7 +13,11 @@ on:
       - ".github/actions/build-docs/**"
       - "scripts/assemble_site.sh"
       - "scripts/build_docs.sh"
+      - "scripts/build_llms_full.sh"
       - "scripts/mount_docs.py"
+      - "scripts/test_ard_finder.mjs"
+      - "scripts/test_validate_agent_directory.py"
+      - "scripts/validate_agent_directory.py"
       - "requirements-docs.txt"
       - "mkdocs.yml"
       - "docs/**"
@@ -42,5 +46,40 @@ jobs:
         # the bot PAT. Mounts are cloned anonymously (public repos only) and
         # private or failing entries marked `required: false` are skipped.
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Validate Agent Directory & ARD Manifest
+        run: |
+          python3 scripts/validate_agent_directory.py
+          python3 -m unittest scripts/test_validate_agent_directory.py
+          node --test scripts/test_ard_finder.mjs
+
       - name: Build Documentation
         run: mkdocs build
+
+      - name: Verify Site Assembly & Well-Known ARD Manifest
+        run: |
+          tmp_site="$(mktemp -d)"
+          trap 'rm -rf "$tmp_site"' EXIT
+          cp -R site "$tmp_site/dev"
+          bash scripts/assemble_site.sh "$tmp_site"
+          python3 - "$tmp_site" <<'EOF'
+          import json, pathlib, sys
+          site = pathlib.Path(sys.argv[1])
+          assert (site / 'dev/ard.json').is_file(), 'Missing assembled dev/ard.json'
+          data = json.load((site / '.well-known/ard.json').open(encoding='utf-8'))
+          assert data['host']['displayName'] == 'A2A Protocol'
+          entries = data['entries']
+          assert entries, 'Expected non-empty first-party entries'
+          assert all(not (e.get('metadata') or {}).get('curatedListing') for e in entries)
+          assert all(':directory:' not in e['identifier'] for e in entries)
+          for rel in ('llms.txt', 'llms-full.txt', 'dev/llms.txt', 'dev/llms-full.txt'):
+            path = site / rel
+            assert path.is_file(), f'Missing assembled {rel}'
+            text = path.read_text(encoding='utf-8')
+            assert '/latest/topics/agent-directory/' not in text, f'Stale /latest/ link in {rel}'
+            assert '/dev/topics/agent-directory/' in text, f'Missing /dev/ link in {rel}'
+          EOF

@@ -19,7 +19,7 @@ This project defines the **Agent2Agent (A2A) protocol**, an open standard initia
 
 The repository contains:
 1.  **Formal Specification:** The normative Protobuf definition (`specification/a2a.proto`). A non-normative JSON Schema (`a2a.json`, JSON Schema 2020-12) is generated from it at build time and published at `docs/spec/a2a.json`.
-2.  **Core Concepts Documentation:** Conceptual guides in `docs/topics/` (What is A2A, A2A & MCP, Core Concepts, Life of a Task, Agent Discovery, Enterprise Features, Streaming & Async, Multi-Tenancy, and the Extensions group).
+2.  **Core Concepts Documentation:** Conceptual guides in `docs/topics/` (What is A2A, A2A & MCP, Core Concepts, Life of a Task, Agent Discovery, Agent Directory, Enterprise Features, Streaming & Async, Multi-Tenancy, and the Extensions group).
 3.  **SDKs:** Production-ready SDKs for Python, JS/TS, Java, Go, .NET, and Rust.
 4.  **Sample Implementations:** Real-world examples integrated with various agent frameworks.
 5.  **CLI:** [a2a-cli](https://github.com/a2aproject/a2a-cli) (`a2a`), the official command-line client for discovering, messaging, and managing A2A agents from a terminal or script — see `docs/blog/posts/introducing-a2a-cli.md`.
@@ -49,6 +49,8 @@ The repository contains:
 - [A2A and MCP](https://a2a-protocol.org/latest/topics/a2a-and-mcp/): How A2A and the Model Context Protocol fit together.
 - [Life of a task](https://a2a-protocol.org/latest/topics/life-of-a-task/): Task lifecycle, states, and terminal versus interrupted outcomes.
 - [Agent discovery](https://a2a-protocol.org/latest/topics/agent-discovery/): How clients find Agent Cards, including the `/.well-known/agent-card.json` location.
+- [Agent directory](https://a2a-protocol.org/latest/topics/agent-directory/): Live ARD Agent Finder plus curated public Agent Cards, enterprise A2A platforms, clients, AI gateways, agent meshes, and framework integrations.
+- [First-party ARD manifest](https://a2a-protocol.org/.well-known/ard.json): Machine-readable ARD JSON manifest indexing official first-party `a2aproject` coding-agent `SKILL.md` skills.
 - [Streaming and asynchronous operations](https://a2a-protocol.org/latest/topics/streaming-and-async/): Server-Sent Events streaming and webhook push notifications.
 - [Enterprise features](https://a2a-protocol.org/latest/topics/enterprise-ready/): Authentication, authorization, transport security, tracing, and monitoring.
 - [Multi-tenancy](https://a2a-protocol.org/latest/topics/multi-tenancy/): Serving multiple tenants from one agent deployment.

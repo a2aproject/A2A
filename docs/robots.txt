@@ -2,43 +2,33 @@
 #   https://a2a-protocol.org/llms.txt           Curated index of the documentation
 #   https://a2a-protocol.org/llms-reference.txt Condensed protocol quick reference
 #   https://a2a-protocol.org/llms-full.txt      Every doc page, the proto, and the SDK reference in one file
+#   https://a2a-protocol.org/.well-known/ard.json  First-party ARD manifest
 
-# Allow all crawlers to access the entire site.
+# Allow all crawlers to access the entire site, except versioned curated ard.json files
+# (`/*/ard.json$` for RFC 9309 crawlers plus `/dev/ard.json` and `/latest/ard.json` for
+# literal-prefix parsers; crawlers should use `/.well-known/ard.json` for first-party discovery).
 User-agent: *
+Allow: /.well-known/ard.json
+Disallow: /dev/ard.json
+Disallow: /latest/ard.json
+Disallow: /*/ard.json$
 Allow: /
 
 # Generative AI and LLM crawlers
 User-agent: GPTBot
-Allow: /
-
 User-agent: ChatGPT-User
-Allow: /
-
 User-agent: ClaudeBot
-Allow: /
-
 User-agent: Claude-Web
-Allow: /
-
 User-agent: PerplexityBot
-Allow: /
-
 User-agent: FacebookBot
-Allow: /
-
 User-agent: Applebot
-Allow: /
-
-User-agent: PerplexityBot
-Allow: /
-
 User-agent: Google-Extended
-Allow: /
-
 User-agent: GoogleOther
-Allow: /
-
 User-agent: DuckAssistBot
+Allow: /.well-known/ard.json
+Disallow: /dev/ard.json
+Disallow: /latest/ard.json
+Disallow: /*/ard.json$
 Allow: /
 
 Sitemap: https://a2a-protocol.org/sitemap.xml
