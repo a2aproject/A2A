@@ -471,13 +471,15 @@ refresh. The request MUST be sent to the SUT; a cached client response is not
 sufficient. If the runner cannot preserve those settings while opening an
 independent connection, it MUST skip the test with a clear reason.
 
-A test using this field MUST declare `runner_requirements: [fresh_connection]`.
-A runner lacking this capability MUST skip the test instead of falling back to
-its existing connection. In this version, the field is limited to unary
-operations on `jsonrpc` and `rest`; the test MUST declare its `transport` filter
-accordingly. It MUST NOT be combined with `repeat` or `expect_stream`, or used
-with `send_streaming_message` or `subscribe_to_task`. Omitting the field or
-setting it to `false` leaves connection management unchanged.
+A test in which any step sets `fresh_connection: true` MUST include
+`fresh_connection` in its `runner_requirements` and MUST declare a `transport`
+filter limited to `jsonrpc` and `rest`. A runner lacking this capability MUST
+skip such a test instead of falling back to its existing connection. In this
+version, `fresh_connection: true` is limited to unary operations: it MUST NOT
+be combined with `repeat` or `expect_stream`, or used with
+`send_streaming_message` or `subscribe_to_task`. Omitting the field or setting
+it to `false` leaves connection management unchanged and places no requirement
+on the test's `runner_requirements` or `transport` filter.
 
 For `SEC-AUTH-007`, the `tck-auth-required` behavior MUST keep the task in
 `TASK_STATE_AUTH_REQUIRED`, with its status message available to `GetTask`,
