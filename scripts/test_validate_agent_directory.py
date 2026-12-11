@@ -71,7 +71,7 @@ class TestFirstPartyAllowlist(unittest.TestCase):
             'https://[bad',
             'https://:80/card.json',
             'https://a2a-protocol.org/foo bar',
-            'https://a2a-protocol.org/foo\nbar',
+            'https://a2a-protocol.org/foo\n' + 'bar',
             'https://github.com/other-org/a2a-cli',
             'https://github.com/a2aproject/A2A/issues/1',
             'https://github.com/a2aproject/A2A/ISSUES/1',
@@ -554,7 +554,7 @@ class TestManifestAndWellKnown(unittest.TestCase):
         """Unreadable or non-UTF-8 directory doc must fail cleanly."""
         with tempfile.TemporaryDirectory() as tmp:
             doc = Path(tmp) / 'agent-directory.md'
-            doc.write_bytes(b'\xff\xfe\xff\xfe')
+            doc.write_bytes(bytes([255, 254, 255, 254]))
             with self.assertRaises(SystemExit):
                 validate_agent_directory.validate_directory_sync(set(), doc)
 

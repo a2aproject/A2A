@@ -93,7 +93,7 @@ curl -sS -X POST https://agentfinder.github.com/api/v1/search \
   -H 'content-type: application/json' -d '{"query":{"text":"a2a agent"}}'
 
 # Cisco AI Catalog (AGNTCY) — A2A Agent Cards
-curl -sS 'https://ai-catalog.outshift.io/v1/agents?filter=type%3Dapplication%2Fa2a-agent-card%2Bjson'
+curl -sS -G 'https://ai-catalog.outshift.io/v1/agents' --data-urlencode 'filter=type=application/a2a-agent-card+json'
 
 # Desvela ARD Registry
 curl -sS -X POST https://registry.desvela.dev/search \
