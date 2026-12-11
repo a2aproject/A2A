@@ -457,15 +457,15 @@
 
       const cliCmd = buildCliCommand(item.cardUrl);
       if (cliCmd) {
-        const copyBtn = createEl(
+        const copyButton = createEl(
           "button",
           "ard-result-card-copy",
           "Copy a2a card get",
         );
-        copyBtn.type = "button";
-        copyBtn.title = cliCmd;
+        copyButton.type = "button";
+        copyButton.title = cliCmd;
         const defaultCopyAria = "Copy a2a card get command for " + safeName;
-        copyBtn.setAttribute("aria-label", defaultCopyAria);
+        copyButton.setAttribute("aria-label", defaultCopyAria);
         let resetTimer = null;
         const scheduleReset = (delayMs, restoreStatus, token) => {
           if (resetTimer !== null) {
@@ -473,11 +473,11 @@
           }
           resetTimer = window.setTimeout(() => {
             resetTimer = null;
-            if (!copyBtn.isConnected) {
+            if (!copyButton.isConnected) {
               return;
             }
-            copyBtn.textContent = "Copy a2a card get";
-            copyBtn.setAttribute("aria-label", defaultCopyAria);
+            copyButton.textContent = "Copy a2a card get";
+            copyButton.setAttribute("aria-label", defaultCopyAria);
             if (
               restoreStatus &&
               statusEl &&
@@ -501,16 +501,16 @@
           }
           return copyStatusSeq;
         };
-        copyBtn.addEventListener("click", () => {
+        copyButton.addEventListener("click", () => {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard
               .writeText(cliCmd)
               .then(() => {
-                if (!copyBtn.isConnected) {
+                if (!copyButton.isConnected) {
                   return;
                 }
-                copyBtn.textContent = "Copied!";
-                copyBtn.setAttribute(
+                copyButton.textContent = "Copied!";
+                copyButton.setAttribute(
                   "aria-label",
                   "Copied! Command for " + safeName,
                 );
@@ -521,11 +521,11 @@
                 scheduleReset(1600, true, token);
               })
               .catch(() => {
-                if (!copyBtn.isConnected) {
+                if (!copyButton.isConnected) {
                   return;
                 }
-                copyBtn.textContent = "Copy failed";
-                copyBtn.setAttribute(
+                copyButton.textContent = "Copy failed";
+                copyButton.setAttribute(
                   "aria-label",
                   "Copy failed for " + safeName,
                 );
@@ -542,7 +542,7 @@
             );
           }
         });
-        meta.appendChild(copyBtn);
+        meta.appendChild(copyButton);
       }
 
       card.appendChild(meta);
@@ -767,10 +767,10 @@
         runSearch({ announce: true });
       });
 
-      presetButtons.forEach((btn) => {
-        btn.addEventListener("click", () => {
+      presetButtons.forEach((button) => {
+        button.addEventListener("click", () => {
           const targetRegistry =
-            btn.dataset.ardPresetRegistry || "a2a-curated";
+            button.dataset.ardPresetRegistry || "a2a-curated";
           const hasOption = Array.from(registrySelect.options).some(
             (opt) => opt.value === targetRegistry,
           );
@@ -792,7 +792,7 @@
             return;
           }
           registrySelect.value = targetRegistry;
-          queryInput.value = btn.dataset.ardPresetQuery || "";
+          queryInput.value = button.dataset.ardPresetQuery || "";
           runSearch({ announce: true });
         });
       });

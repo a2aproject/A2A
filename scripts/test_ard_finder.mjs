@@ -156,7 +156,7 @@ test("parseSafeHttpUrl allows http/https and rejects unsafe or userinfo URLs", (
     "https://user@evil.example/card.json",
     "https://user:pass@evil.example/card.json",
     "https://example.org/has space",
-    "https://example.org/has\nnewline",
+    "https://example.org/has\n" + "newline",
     "",
     null,
   ]) {
@@ -209,12 +209,11 @@ test("truncateText enforces small bounds and avoids splitting UTF-16 surrogates"
     const out = truncateText("hello", n);
     assert.ok(Array.from(out).length <= n, `length exceeded for maxLen=${n}: ${out}`);
   }
-  const emojis = "\u{1F600}".repeat(200);
-  const out = truncateText(emojis, 120);
+  const samples = "\u{1F600}".repeat(200);
+  const out = truncateText(samples, 120);
   assert.equal(Array.from(out).length, 120);
   assert.ok(out.endsWith("..."));
-  const loneSurrogate = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
-  assert.equal(loneSurrogate.test(out), false);
+  assert.doesNotThrow(() => encodeURIComponent(out));
 });
 
 test("onlyObjects keeps plain objects and drops arrays, null, and primitives", () => {
@@ -463,20 +462,20 @@ test("renderResults handles safe DOM links, identical-name copy timers, live reg
     assert.equal(links[0].rel, "noopener noreferrer");
     assert.match(links[0].attrs["aria-label"], /\(opens in new tab\)$/);
 
-    const btns = findByClass(container, "ard-result-card-copy");
-    assert.equal(btns.length, 2);
+    const buttons = findByClass(container, "ard-result-card-copy");
+    assert.equal(buttons.length, 2);
 
     // Click card 1, then card 2 before card 1's timer fires
-    btns[0].listeners.click();
+    buttons[0].listeners.click();
     await Promise.resolve();
-    btns[1].listeners.click();
+    buttons[1].listeners.click();
     await Promise.resolve();
-    assert.equal(btns[0].textContent, "Copied!");
-    assert.equal(btns[1].textContent, "Copied!");
+    assert.equal(buttons[0].textContent, "Copied!");
+    assert.equal(buttons[1].textContent, "Copied!");
 
     // Card 1 timer fires first: must NOT prematurely restore baseSummary
     timers[0].fn();
-    assert.equal(btns[0].textContent, "Copy a2a card get");
+    assert.equal(buttons[0].textContent, "Copy a2a card get");
     assert.equal(
       statusEl.textContent,
       "Copied command for Unnamed A2A Agent to clipboard.",
@@ -496,21 +495,21 @@ test("renderResults handles safe DOM links, identical-name copy timers, live reg
 
     // Clipboard failure keeps fallback command in statusEl after button resets
     shouldReject = true;
-    btns[0].listeners.click();
+    buttons[0].listeners.click();
     await Promise.resolve();
     await Promise.resolve();
-    assert.equal(btns[0].textContent, "Copy failed");
+    assert.equal(buttons[0].textContent, "Copy failed");
     assert.match(statusEl.textContent, /Clipboard access denied\. Command: a2a card get/);
     timers[2].fn();
-    assert.equal(btns[0].textContent, "Copy a2a card get");
+    assert.equal(buttons[0].textContent, "Copy a2a card get");
     assert.match(statusEl.textContent, /Clipboard access denied\. Command: a2a card get/);
 
     // Detached card timer does not clobber a newer search summary
     shouldReject = false;
     statusEl.textContent = "Showing 1 result(s) (from 1 returned by source).";
-    btns[1].listeners.click();
+    buttons[1].listeners.click();
     await Promise.resolve();
-    btns[1].isConnected = false;
+    buttons[1].isConnected = false;
     statusEl.textContent = "Showing 6 result(s) (from 6 returned by source).";
     timers[3].fn();
     assert.equal(

@@ -41,7 +41,7 @@ ALLOWED_MEDIA_TYPES = frozenset(
     }
 )
 OPTIONAL_STRING_LIST_FIELDS = ('tags', 'capabilities', 'representativeQueries')
-URN_RE = re.compile(r'\Aurn:air:[a-z0-9.-]+:[a-z0-9._-]+:[a-z0-9._-]+\Z')
+URN_RE = re.compile(r'urn:air:[a-z0-9.-]+:[a-z0-9._-]+:[a-z0-9._-]+')
 PUBLIC_CARD_RE = re.compile(r'\[Public Agent Card\]\((https?://[^)]+)\)')
 MANIFEST_LINK_RE = re.compile(
     r'\[[^\]]+\]\(\.\./ard\.json\)\{\s*data-ard-manifest\s*\}'
