@@ -1,0 +1,505 @@
+acts_version: "1.0"
+spec_version: "1.1"
+
+metadata:
+  title: "Task timestamps"
+  description: >
+    Tests for the wall-clock timestamps that A2A 1.1 adds to the task model: createdAt and
+    updatedAt on Task, timestamp on timeline entries and on status and message update events,
+    and updatedAt on Artifact.
+
+suites:
+  - id: timestamps
+    name: "Task timestamps"
+    description: >
+      Covers which timestamps a server sets, that createdAt never changes and updatedAt never
+      decreases, and that the time on an event matches the time recorded for the state it
+      delivered. Timestamps are informational and do not order anything, so no test orders
+      events by them.
+    tags:
+      - timestamps
+    tests:
+      - id: CORE-TS-001
+        name: "A task carries createdAt and updatedAt"
+        description: >
+          Completes a task and reads it back. The task should carry createdAt and updatedAt,
+          each an ISO 8601 UTC timestamp. The A2A text asks a server to set both on every task
+          it returns with SHOULD, so the level is should. The comment on Task.updated_at in the
+          A2A proto says MUST; the level follows the text until the two agree.
+        spec_ref: "docs/specification.md#328-task-timeline-semantics"
+        level: should
+        min_spec_version: "1.1"
+        tags: [timestamps, task]
+        requires_behaviors: [tck-complete-task]
+        steps:
+          - id: send
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-complete-task task timestamps"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_COMPLETED
+            capture:
+              taskId: task.id
+          - id: read
+            operation: get_task
+            params:
+              id: "{{send.taskId}}"
+            expect:
+              status: 200
+              body:
+                id: "{{send.taskId}}"
+                createdAt:
+                  matches: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+                updatedAt:
+                  matches: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+
+      - id: CORE-TS-002
+        name: "createdAt does not change when the task changes"
+        description: >
+          Records createdAt when a multi-turn task is created, waits a little over a second,
+          and adds a turn. createdAt is fixed when the task is created and never changes, so
+          the task read afterwards must report the same instant. The A2A text asks a server to
+          set createdAt with SHOULD, which the test needs, so the level is should.
+        spec_ref: "docs/specification.md#328-task-timeline-semantics"
+        level: should
+        min_spec_version: "1.1"
+        tags: [timestamps, task, multi-turn]
+        requires_behaviors: [tck-multi-turn]
+        steps:
+          - id: turn1
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-multi-turn createdAt is fixed"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_INPUT_REQUIRED
+                  createdAt: {type: string}
+            capture:
+              taskId: task.id
+              contextId: task.contextId
+              createdAt: task.createdAt
+          - id: turn2
+            delay_ms: 1100
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                taskId: "{{turn1.taskId}}"
+                contextId: "{{turn1.contextId}}"
+                parts:
+                  - text: "a later turn"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{turn1.taskId}}"
+          - id: read
+            operation: get_task
+            params:
+              id: "{{turn1.taskId}}"
+            expect:
+              status: 200
+              body:
+                id: "{{turn1.taskId}}"
+                createdAt: {gte: "{{turn1.createdAt}}", lte: "{{turn1.createdAt}}"}
+
+      - id: CORE-TS-003
+        name: "updatedAt does not decrease when the task changes"
+        description: >
+          Records updatedAt when a multi-turn task is created, waits a little over a second,
+          and adds a turn. A server must keep updatedAt non-decreasing, so the task read
+          afterwards must report an instant no earlier than the recorded one. The requirement
+          is a MUST, but it can be observed only where updatedAt is set, which the A2A text
+          asks for with SHOULD, so the test is at should level. The comment on Task.updated_at
+          in the A2A proto says MUST; the level follows the text until the two agree.
+        spec_ref: "docs/specification.md#328-task-timeline-semantics"
+        level: should
+        min_spec_version: "1.1"
+        tags: [timestamps, task, multi-turn]
+        requires_behaviors: [tck-multi-turn]
+        steps:
+          - id: turn1
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-multi-turn updatedAt never decreases"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_INPUT_REQUIRED
+                  updatedAt: {type: string}
+            capture:
+              taskId: task.id
+              contextId: task.contextId
+              updatedAt: task.updatedAt
+          - id: turn2
+            delay_ms: 1100
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                taskId: "{{turn1.taskId}}"
+                contextId: "{{turn1.contextId}}"
+                parts:
+                  - text: "a later turn"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{turn1.taskId}}"
+          - id: read
+            operation: get_task
+            params:
+              id: "{{turn1.taskId}}"
+            expect:
+              status: 200
+              body:
+                id: "{{turn1.taskId}}"
+                updatedAt: {gte: "{{turn1.updatedAt}}"}
+
+      - id: CORE-TS-004
+        name: "Every timeline entry a server returns carries a timestamp"
+        description: >
+          Drives a task through two turns and reads it back. A server must set timestamp on
+          every timeline entry it returns, so each entry must carry an ISO 8601 UTC timestamp.
+          The requirement is about the entries that are returned: a server that returns no
+          timeline passes this test, and CORE-TIME-001 checks that the timeline is populated.
+        spec_ref: "docs/specification.md#328-task-timeline-semantics"
+        level: must
+        min_spec_version: "1.1"
+        tags: [timestamps, timeline]
+        requires_behaviors: [tck-multi-turn]
+        steps:
+          - id: turn1
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-multi-turn timestamps of timeline entries"
+            expect:
+              status: 200
+              body:
+                task:
+                  status:
+                    state: TASK_STATE_INPUT_REQUIRED
+            capture:
+              taskId: task.id
+              contextId: task.contextId
+          - id: turn2
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                taskId: "{{turn1.taskId}}"
+                contextId: "{{turn1.contextId}}"
+                parts:
+                  - text: "a second turn"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{turn1.taskId}}"
+          - id: read
+            operation: get_task
+            params:
+              id: "{{turn1.taskId}}"
+            expect:
+              status: 200
+              body:
+                id: "{{turn1.taskId}}"
+                timeline:
+                  any_of:
+                    - absent: true
+                    - type: array
+                      items:
+                        timestamp:
+                          matches: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+
+      - id: CORE-TS-005
+        name: "An artifact carries updatedAt"
+        description: >
+          Completes a task with a text artifact and reads it back. The artifact should carry
+          updatedAt, an ISO 8601 UTC timestamp. The A2A text asks a server to set it on every
+          artifact it returns with SHOULD, so the level is should. The comment on
+          Artifact.updated_at in the A2A proto says MUST; the level follows the text until the
+          two agree.
+        spec_ref: "docs/specification.md#328-task-timeline-semantics"
+        level: should
+        min_spec_version: "1.1"
+        tags: [timestamps, artifact]
+        requires_behaviors: [tck-artifact-text]
+        steps:
+          - id: send
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-artifact-text artifact timestamp"
+            expect:
+              status: 200
+              body:
+                task:
+                  status:
+                    state: TASK_STATE_COMPLETED
+            capture:
+              taskId: task.id
+          - id: read
+            operation: get_task
+            params:
+              id: "{{send.taskId}}"
+            expect:
+              status: 200
+              body:
+                artifacts:
+                  type: array
+                  count_gte: 1
+                  items:
+                    updatedAt:
+                      matches: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+
+      - id: STREAM-TS-001
+        name: "Every status update carries a timestamp"
+        description: >
+          Streams a task through a status update, an artifact and completion. A server must set
+          timestamp on every event that carries one, so each status update must carry an ISO
+          8601 UTC timestamp.
+        spec_ref: "docs/specification.md#328-task-timeline-semantics"
+        level: must
+        min_spec_version: "1.1"
+        tags: [timestamps, streaming]
+        requires_behaviors: [tck-stream-basic]
+        preconditions:
+          capabilities:
+            streaming: true
+        steps:
+          - id: stream
+            operation: send_streaming_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-stream-basic timestamps of status updates"
+            expect_stream:
+              min_count: 3
+              events:
+                - description: "The stream carries a status update"
+                  match: any_position
+                  status_update:
+                    status:
+                      state: {type: string}
+              each_event:
+                any_of:
+                  - status_update: {absent: true}
+                  - status_update:
+                      timestamp:
+                        matches: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+              final_event:
+                status:
+                  state: TASK_STATE_COMPLETED
+
+      - id: STREAM-TS-002
+        name: "A message update carries a timestamp"
+        description: >
+          A task holds in TASK_STATE_WORKING while a client is subscribed to it, and a second
+          request adds a client message. A server must set timestamp on every event that
+          carries one, so a message update delivered for that message must carry an ISO 8601
+          UTC timestamp. Delivering the message update is itself a should, which
+          STREAM-MSGUPD-001 checks, so this test also passes when none arrives.
+        spec_ref: "docs/specification.md#328-task-timeline-semantics"
+        level: must
+        min_spec_version: "1.1"
+        tags: [timestamps, streaming, timeline]
+        runner_requirements: [concurrent_requests]
+        requires_behaviors: [tck-hold-working]
+        preconditions:
+          capabilities:
+            streaming: true
+        steps:
+          - id: start
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-hold-working 8000 timestamp of a message update"
+              configuration:
+                returnImmediately: true
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+            capture:
+              taskId: task.id
+              contextId: task.contextId
+          - id: watch
+            operation: subscribe_to_task
+            background: true
+            params:
+              id: "{{start.taskId}}"
+            expect_stream:
+              timeout_ms: 30000
+              each_event:
+                any_of:
+                  - message_update: {absent: true}
+                  - message_update:
+                      timestamp:
+                        matches: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+              final_event:
+                status:
+                  state: TASK_STATE_COMPLETED
+          - id: add-message
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                taskId: "{{start.taskId}}"
+                contextId: "{{start.contextId}}"
+                parts:
+                  - text: "a message while the task is working"
+              configuration:
+                returnImmediately: true
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{start.taskId}}"
+
+      - id: STREAM-TS-003
+        name: "The deprecated status timestamp equals the timestamp of the status update that carried it"
+        description: >
+          Streams a task to completion and records two values of the status update that
+          completed it: its timestamp and the deprecated status.timestamp inside it. While a
+          server still populates status.timestamp, it must equal the timestamp of the status
+          update that carried the status, so the two must be the same instant, and the task
+          read afterwards must carry the same instant in its status.timestamp. A2A says servers
+          continue to populate status.timestamp throughout the 1.x line, and DM-SERIAL-001
+          already requires it on a completed task, so this test requires it in the status
+          update as well.
+        spec_ref: "docs/specification.md#328-task-timeline-semantics"
+        level: must
+        min_spec_version: "1.1"
+        tags: [timestamps, streaming, deprecated]
+        requires_behaviors: [tck-stream-basic]
+        preconditions:
+          capabilities:
+            streaming: true
+        steps:
+          - id: stream
+            operation: send_streaming_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-stream-basic status timestamp equals the event timestamp"
+            capture:
+              taskId: task.id
+            expect_stream:
+              min_count: 3
+              events:
+                - description: "The status update that completes the task"
+                  match: any_position
+                  status_update:
+                    status:
+                      state: TASK_STATE_COMPLETED
+                      timestamp: {type: string}
+                    timestamp: {type: string}
+                  capture:
+                    completedAt: status_update.timestamp
+                    statusAt: status_update.status.timestamp
+          - id: read
+            operation: get_task
+            params:
+              id: "{{stream.taskId}}"
+            expect:
+              status: 200
+              body:
+                status:
+                  state: TASK_STATE_COMPLETED
+                  timestamp: {gte: "{{stream.completedAt}}", lte: "{{stream.completedAt}}"}
+        assertions:
+          - id: same-event
+            description: "The status.timestamp in the status update is the timestamp of that update"
+            source: "{{stream.statusAt}}"
+            match: {gte: "{{stream.completedAt}}", lte: "{{stream.completedAt}}"}
+
+      - id: STREAM-TS-004
+        name: "A timeline entry has the timestamp of the event that delivered it"
+        description: >
+          Streams a task to completion and records the timestamp of the status update that
+          completed it, then reads the task. A timeline entry's timestamp equals the timestamp
+          of the event that delivered it, so the entry for the completed status must carry the
+          same instant. The A2A text states the equality without a requirement keyword, and a
+          server populates the timeline at all with SHOULD, so the level is should.
+        spec_ref: "docs/specification.md#328-task-timeline-semantics"
+        level: should
+        min_spec_version: "1.1"
+        tags: [timestamps, streaming, timeline]
+        requires_behaviors: [tck-stream-basic]
+        preconditions:
+          capabilities:
+            streaming: true
+        steps:
+          - id: stream
+            operation: send_streaming_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-stream-basic timeline entry timestamp"
+            capture:
+              taskId: task.id
+            expect_stream:
+              min_count: 3
+              events:
+                - description: "The status update that completes the task"
+                  match: any_position
+                  status_update:
+                    status:
+                      state: TASK_STATE_COMPLETED
+                    timestamp: {type: string}
+                  capture:
+                    completedAt: status_update.timestamp
+          - id: read
+            operation: get_task
+            params:
+              id: "{{stream.taskId}}"
+            expect:
+              status: 200
+              body:
+                id: "{{stream.taskId}}"
+                timeline:
+                  type: array
+                  count_gte: 1
+            assertions:
+              - id: entry-time
+                description: "The timeline entry for the completed status has the event's timestamp"
+                source: "{{read.response}}"
+                any:
+                  path: "timeline[*]"
+                  match:
+                    status:
+                      state: TASK_STATE_COMPLETED
+                    timestamp: {gte: "{{stream.completedAt}}", lte: "{{stream.completedAt}}"}

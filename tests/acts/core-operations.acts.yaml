@@ -1,5 +1,5 @@
 acts_version: "1.0"
-spec_version: "1.0"
+spec_version: "1.1"
 spec_ref: "docs/specification.md"
 
 metadata:
@@ -343,7 +343,7 @@ suites:
 
       - id: CORE-LIST-002
         name: "ListTasks with includeArtifacts false omits artifacts"
-        description: "Verifies that ListTasks omits artifacts, or returns them as null, when includeArtifacts is false."
+        description: "Verifies that ListTasks omits artifacts, or returns them as null, when includeArtifacts is false and no view is set. includeArtifacts is deprecated from A2A 1.1, and servers continue to honor it throughout the 1.x line when view is unset."
         spec_ref: "REQ-TASK-LIST-001"
         level: must
         requires_behaviors:
@@ -433,3 +433,232 @@ suites:
                   match:
                     id: "{{send.taskId}}"
                     contextId: "{{send.contextId}}"
+
+      - id: CORE-LIST-004
+        name: "ListTasks sorts tasks by last update, most recent first"
+        description: >
+          Creates task A, which waits for input, then task B in the same context, which
+          completes, then answers A so that it completes last. A2A 1.0 requires ListTasks to
+          sort tasks by the time of their last update in descending order, so listing the
+          context must return A before B. The test applies only to A2A 1.0: A2A 1.1 orders by
+          creation time instead, which CORE-LIST-005 checks. The steps wait a little over a
+          second between changes, so that a server that keeps timestamps to the second can
+          still tell them apart.
+        spec_ref: "docs/specification.md#314-list-tasks"
+        level: must
+        max_spec_version: "1.0"
+        tags: [list, ordering]
+        requires_behaviors: [tck-multi-turn, tck-complete-task]
+        steps:
+          - id: task-a
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-multi-turn list order by last update"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_INPUT_REQUIRED
+            capture:
+              taskId: task.id
+              contextId: task.contextId
+          - id: task-b
+            delay_ms: 1100
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                contextId: "{{task-a.contextId}}"
+                parts:
+                  - text: "tck-complete-task list order by last update"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_COMPLETED
+            capture:
+              taskId: task.id
+          - id: answer-a
+            delay_ms: 1100
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                taskId: "{{task-a.taskId}}"
+                contextId: "{{task-a.contextId}}"
+                parts:
+                  - text: "done"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{task-a.taskId}}"
+                  status:
+                    state: TASK_STATE_COMPLETED
+          - id: list
+            operation: list_tasks
+            params:
+              contextId: "{{task-a.contextId}}"
+            expect:
+              status: 200
+              body:
+                tasks:
+                  type: array
+                  count: 2
+                  items:
+                    - id: "{{task-a.taskId}}"
+                    - id: "{{task-b.taskId}}"
+
+      - id: CORE-LIST-005
+        name: "ListTasks sorts tasks by creation time, most recent first"
+        description: >
+          Creates task A, which waits for input, then task B in the same context, which
+          completes, then answers A so that A is the task updated last. A2A 1.1 asks servers to
+          sort tasks by createdAt in descending order, so listing the context should return B
+          before A, although A was updated later. A server may choose another order, such as
+          updatedAt, so the level is should. The steps wait a little over a second between
+          changes, so that a server that keeps timestamps to the second can still tell them
+          apart.
+        spec_ref: "docs/specification.md#314-list-tasks"
+        level: should
+        min_spec_version: "1.1"
+        tags: [list, ordering]
+        requires_behaviors: [tck-multi-turn, tck-complete-task]
+        steps:
+          - id: task-a
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-multi-turn list order by creation"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_INPUT_REQUIRED
+            capture:
+              taskId: task.id
+              contextId: task.contextId
+          - id: task-b
+            delay_ms: 1100
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                contextId: "{{task-a.contextId}}"
+                parts:
+                  - text: "tck-complete-task list order by creation"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_COMPLETED
+            capture:
+              taskId: task.id
+          - id: answer-a
+            delay_ms: 1100
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                taskId: "{{task-a.taskId}}"
+                contextId: "{{task-a.contextId}}"
+                parts:
+                  - text: "done"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{task-a.taskId}}"
+                  status:
+                    state: TASK_STATE_COMPLETED
+          - id: list
+            operation: list_tasks
+            params:
+              contextId: "{{task-a.contextId}}"
+            expect:
+              status: 200
+              body:
+                tasks:
+                  type: array
+                  count: 2
+                  items:
+                    - id: "{{task-b.taskId}}"
+                    - id: "{{task-a.taskId}}"
+
+      - id: CORE-LIST-006
+        name: "ListTasks still filters by statusTimestampAfter"
+        description: >
+          Completes a task, then lists its context twice: with a statusTimestampAfter far in the
+          future, which must leave the task out, and with one far in the past, which must keep
+          it. The filter is deprecated in A2A 1.1 but servers continue to honor it throughout
+          the 1.x line. The A2A text describes the filter without a requirement keyword, so the
+          level is should. The test starts at A2A 1.1, which keeps the set of tests for A2A 1.0
+          unchanged, although A2A 1.0 already had the filter.
+        spec_ref: "docs/specification.md#314-list-tasks"
+        level: should
+        min_spec_version: "1.1"
+        tags: [list, deprecated]
+        requires_behaviors: [tck-complete-task]
+        steps:
+          - id: send
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-complete-task list filtered by status time"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_COMPLETED
+            capture:
+              taskId: task.id
+              contextId: task.contextId
+          - id: after-future
+            description: "No task in the context has a status newer than a time in the future"
+            operation: list_tasks
+            params:
+              contextId: "{{send.contextId}}"
+              statusTimestampAfter: "2999-01-01T00:00:00Z"
+            expect:
+              status: 200
+              body:
+                tasks:
+                  any_of:
+                    - absent: true
+                    - type: array
+                      count: 0
+          - id: after-past
+            description: "The task's status is newer than a time in the past"
+            operation: list_tasks
+            params:
+              contextId: "{{send.contextId}}"
+              statusTimestampAfter: "2000-01-01T00:00:00Z"
+            expect:
+              status: 200
+              body:
+                tasks:
+                  type: array
+                  count_gte: 1
+            assertions:
+              - source: "{{after-past.response}}"
+                any:
+                  path: "tasks[*]"
+                  match:
+                    id: "{{send.taskId}}"

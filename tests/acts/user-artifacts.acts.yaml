@@ -1,0 +1,827 @@
+acts_version: "1.0"
+spec_version: "1.1"
+
+metadata:
+  title: "Client-written artifacts ACTS suite"
+  description: "Conformance scenarios for artifacts written by the client in SendMessageRequest.artifactUpdates, added in A2A 1.1."
+
+suites:
+  - id: user-artifacts
+    name: "Client-written artifacts"
+    description: >
+      Covers the userArtifacts capability, sending artifacts with and without a message, the
+      role of a stored client artifact, and server ownership of generation on artifact updates.
+    tags:
+      - artifacts
+      - user-artifacts
+    tests:
+      - id: CORE-USERART-001
+        name: "An agent without the userArtifacts capability rejects artifactUpdates with UnsupportedOperationError"
+        description: >
+          An agent whose card does not declare userArtifacts must reject a request that carries
+          artifactUpdates with UnsupportedOperationError. A control step first sends the same
+          message without artifactUpdates and expects it to be accepted, so the rejection can
+          only be caused by the artifacts.
+        spec_ref: "docs/specification.md#334-capability-validation"
+        level: must
+        min_spec_version: "1.1"
+        tags: [capability, error]
+        requires_behaviors: [tck-complete-task]
+        preconditions:
+          capabilities:
+            userArtifacts: false
+        steps:
+          - id: control
+            description: "The same message without artifactUpdates is accepted"
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-complete-task control without artifacts"
+            expect:
+              status: 200
+              body:
+                task:
+                  status:
+                    state: TASK_STATE_COMPLETED
+          - id: with-artifacts
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-complete-task with a client artifact"
+              artifactUpdates:
+                - artifact:
+                    artifactId: "core-userart-001-input"
+                    parts:
+                      - text: "client artifact"
+            expect_error:
+              error_type: UnsupportedOperationError
+
+      - id: CORE-USERART-002
+        name: "A message that creates a task with one client-written artifact is accepted and the task holds the artifact"
+        description: >
+          Sends a message that creates a task together with one client-written artifact whose
+          taskId and contextId are omitted, which the server assigns. The agent must accept it,
+          report the text of the artifact in its status message, and the task must hold the
+          artifact.
+        spec_ref: "docs/specification.md#321-sendmessagerequest"
+        level: must
+        min_spec_version: "1.1"
+        tags: [artifacts]
+        requires_behaviors: [tck-user-artifact-echo]
+        preconditions:
+          capabilities:
+            userArtifacts: true
+        steps:
+          - id: create
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-user-artifact-echo create with one artifact"
+              artifactUpdates:
+                - artifact:
+                    artifactId: "core-userart-002-input"
+                    parts:
+                      - text: "first client artifact"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_INPUT_REQUIRED
+                    message:
+                      parts:
+                        - text: "artifact-received:first client artifact"
+            capture:
+              taskId: task.id
+          - id: get
+            operation: get_task
+            params:
+              id: "{{create.taskId}}"
+            expect:
+              status: 200
+              body:
+                id: "{{create.taskId}}"
+            assertions:
+              - id: holds-client-artifact
+                description: "The task holds the client-written artifact with its content"
+                source: "{{get.response}}"
+                any:
+                  path: "artifacts[*]"
+                  match:
+                    artifactId: "core-userart-002-input"
+                    parts:
+                      - text: "first client artifact"
+
+      - id: CORE-USERART-003
+        name: "A stored client-written artifact has role ROLE_USER"
+        description: >
+          Sends a client-written artifact without setting its role, then reads the task. A
+          server must record who created each stored artifact, so the client-written artifact
+          must have role ROLE_USER. CORE-ART-001 checks the role of an agent-written artifact.
+        spec_ref: "docs/specification.md#321-sendmessagerequest"
+        level: must
+        min_spec_version: "1.1"
+        tags: [artifacts]
+        requires_behaviors: [tck-user-artifact-echo]
+        preconditions:
+          capabilities:
+            userArtifacts: true
+        steps:
+          - id: create
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-user-artifact-echo role of a client artifact"
+              artifactUpdates:
+                - artifact:
+                    artifactId: "core-userart-003-input"
+                    parts:
+                      - text: "artifact without a role"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+            capture:
+              taskId: task.id
+          - id: get
+            operation: get_task
+            params:
+              id: "{{create.taskId}}"
+            expect:
+              status: 200
+              body:
+                id: "{{create.taskId}}"
+            assertions:
+              - id: role-user
+                description: "The stored client-written artifact is marked ROLE_USER"
+                source: "{{get.response}}"
+                any:
+                  path: "artifacts[*]"
+                  match:
+                    artifactId: "core-userart-003-input"
+                    role: ROLE_USER
+
+      - id: CORE-USERART-004
+        name: "artifactUpdates without a message are accepted for an existing task"
+        description: >
+          Creates a task with one client-written artifact, then sends a second artifact to the
+          same task with no message, naming the task on the update. The request must be
+          accepted, the agent must report the second artifact, and the task must hold it.
+        spec_ref: "docs/specification.md#321-sendmessagerequest"
+        level: must
+        min_spec_version: "1.1"
+        tags: [artifacts]
+        requires_behaviors: [tck-user-artifact-echo]
+        preconditions:
+          capabilities:
+            userArtifacts: true
+        steps:
+          - id: create
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-user-artifact-echo artifacts without a message"
+              artifactUpdates:
+                - artifact:
+                    artifactId: "core-userart-004-first"
+                    parts:
+                      - text: "first"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_INPUT_REQUIRED
+            capture:
+              taskId: task.id
+              contextId: task.contextId
+          - id: artifact-only
+            description: "No message, one artifact update naming the existing task"
+            operation: send_message
+            params:
+              artifactUpdates:
+                - taskId: "{{create.taskId}}"
+                  contextId: "{{create.contextId}}"
+                  artifact:
+                    artifactId: "core-userart-004-second"
+                    parts:
+                      - text: "second"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{create.taskId}}"
+          - id: get
+            operation: get_task
+            params:
+              id: "{{create.taskId}}"
+            expect:
+              status: 200
+              body:
+                id: "{{create.taskId}}"
+                status:
+                  state: TASK_STATE_INPUT_REQUIRED
+                  message:
+                    parts:
+                      - text: "artifact-received:second"
+            repeat:
+              until: "status.message.parts[0].text == artifact-received:second"
+              max_attempts: 10
+              delay_ms: 300
+            assertions:
+              - id: holds-second-artifact
+                description: "The artifact sent without a message was applied to the task"
+                source: "{{get.response}}"
+                any:
+                  path: "artifacts[*]"
+                  match:
+                    artifactId: "core-userart-004-second"
+
+      - id: CORE-USERART-005
+        name: "artifactUpdates without a message are rejected when they would create a task"
+        description: >
+          Sends artifactUpdates with no message and no taskId, so no existing task is named.
+          A message is required when a task is created, so the request must fail. The text
+          names no error for this case, so the test asserts only that the request fails. A
+          control step first sends the same artifact with a message and expects it to be
+          accepted.
+        spec_ref: "docs/specification.md#321-sendmessagerequest"
+        level: must
+        min_spec_version: "1.1"
+        tags: [artifacts, error]
+        requires_behaviors: [tck-user-artifact-echo]
+        preconditions:
+          capabilities:
+            userArtifacts: true
+        steps:
+          - id: control
+            description: "The same artifact with a task-creating message is accepted"
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-user-artifact-echo control with a message"
+              artifactUpdates:
+                - artifact:
+                    artifactId: "core-userart-005-input"
+                    parts:
+                      - text: "orphan artifact"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+          - id: no-message
+            operation: send_message
+            params:
+              artifactUpdates:
+                - artifact:
+                    artifactId: "core-userart-005-input"
+                    parts:
+                      - text: "orphan artifact"
+            expect_error:
+              message: {type: string}
+
+      - id: CORE-USERART-006
+        name: "A generation sent by the client on an artifact update is ignored"
+        description: >
+          Sends a client-written artifact whose update carries a very large generation. The
+          server must ignore the value and accept the request, so the task's generation stays
+          far below it, both in the response and when the task is read again, and the stored
+          artifact is not placed at that generation.
+        spec_ref: "docs/specification.md#321-sendmessagerequest"
+        level: must
+        min_spec_version: "1.1"
+        tags: [artifacts, generation]
+        requires_behaviors: [tck-user-artifact-echo]
+        preconditions:
+          capabilities:
+            userArtifacts: true
+        steps:
+          - id: create
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-user-artifact-echo client generation is ignored"
+              artifactUpdates:
+                - generation: "9000000000000000000"
+                  artifact:
+                    artifactId: "core-userart-006-input"
+                    parts:
+                      - text: "artifact with a client generation"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  generation: {gte: 1, lt: 1000000}
+            capture:
+              taskId: task.id
+          - id: get
+            operation: get_task
+            params:
+              id: "{{create.taskId}}"
+            expect:
+              status: 200
+              body:
+                id: "{{create.taskId}}"
+                generation: {gte: 1, lt: 1000000}
+            assertions:
+              - id: artifact-not-placed-at-client-generation
+                description: "Where the stored artifact carries generation markers, they are the server's, not the client's value"
+                source: "{{get.response}}"
+                any:
+                  path: "artifacts[*]"
+                  match:
+                    artifactId: "core-userart-006-input"
+                    startGeneration:
+                      any_of:
+                        - absent: true
+                        - lt: 1000000
+                    endGeneration:
+                      any_of:
+                        - absent: true
+                        - lt: 1000000
+
+      - id: CORE-USERART-007
+        name: "The artifact update broadcast for a client-written artifact carries a server-assigned generation"
+        description: >
+          Creates a task that waits for input, subscribes to it, then sends a client-written
+          artifact to the task with no message. The subscriber should receive an artifact
+          update for that artifact whose generation was assigned by the server and is greater
+          than the task's generation before the artifact was sent, and whose role records that
+          the client created it. Sending "done" completes the task and ends the subscription.
+          That the server broadcasts the event is stated without a requirement keyword, hence
+          should; the generation and role an emitted artifact update carries are a MUST. The
+          task waits for input while the subscription is open, so the test also needs an agent
+          that keeps a subscription open in that state, which A2A allows and does not require.
+        spec_ref: "docs/specification.md#321-sendmessagerequest"
+        level: should
+        min_spec_version: "1.1"
+        tags: [artifacts, generation, streaming]
+        runner_requirements: [concurrent_requests]
+        requires_behaviors: [tck-user-artifact-echo]
+        preconditions:
+          capabilities:
+            userArtifacts: true
+            streaming: true
+        steps:
+          - id: create
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-user-artifact-echo broadcast of a client artifact"
+              artifactUpdates:
+                - artifact:
+                    artifactId: "core-userart-007-first"
+                    parts:
+                      - text: "first"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_INPUT_REQUIRED
+                  generation: {gte: 1}
+            capture:
+              taskId: task.id
+              contextId: task.contextId
+              generation: task.generation
+          - id: watch
+            operation: subscribe_to_task
+            background: true
+            params:
+              id: "{{create.taskId}}"
+            expect_stream:
+              timeout_ms: 30000
+              events:
+                - description: "The client-written artifact is broadcast with a server-assigned generation"
+                  match: any_position
+                  artifact_update:
+                    taskId: "{{create.taskId}}"
+                    artifact:
+                      artifactId: "core-userart-007-second"
+                      role: ROLE_USER
+                    generation: {gt: "{{create.generation}}"}
+              final_event:
+                status:
+                  state: TASK_STATE_COMPLETED
+          - id: artifact-only
+            operation: send_message
+            params:
+              artifactUpdates:
+                - taskId: "{{create.taskId}}"
+                  contextId: "{{create.contextId}}"
+                  artifact:
+                    artifactId: "core-userart-007-second"
+                    parts:
+                      - text: "second"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{create.taskId}}"
+          - id: finish
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                taskId: "{{create.taskId}}"
+                parts:
+                  - text: "done"
+            expect:
+              status: 200
+              body:
+                task:
+                  status:
+                    state: TASK_STATE_COMPLETED
+
+      - id: CORE-ART-001
+        name: "An agent-written artifact has role ROLE_AGENT"
+        description: >
+          Completes a task with a text artifact and reads the task back. A server must record
+          who created each stored artifact, so the artifact the agent wrote must have role
+          ROLE_AGENT. An unset role would leave the consumer to assume ROLE_AGENT, which is only
+          meant for artifacts written before A2A 1.1.
+        spec_ref: "docs/specification.md#321-sendmessagerequest"
+        level: must
+        min_spec_version: "1.1"
+        tags: [artifacts]
+        requires_behaviors: [tck-artifact-text]
+        steps:
+          - id: send
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-artifact-text role of an agent artifact"
+            expect:
+              status: 200
+              body:
+                task:
+                  status:
+                    state: TASK_STATE_COMPLETED
+                  artifacts:
+                    count_gte: 1
+            capture:
+              taskId: task.id
+          - id: read
+            operation: get_task
+            params:
+              id: "{{send.taskId}}"
+            expect:
+              status: 200
+              body:
+                artifacts:
+                  type: array
+                  count_gte: 1
+                  items:
+                    role: ROLE_AGENT
+
+      - id: CORE-USERART-008
+        name: "A client chunk with append true is added to the artifact with the same artifactId"
+        description: >
+          Creates a task with a client-written artifact of one part, then sends a second chunk
+          for the same artifactId with append set to true. artifactId alone identifies the
+          artifact, so the chunk must be added to it: the task holds one artifact with that id,
+          whose parts are the first chunk followed by the second. tck-user-artifact-echo writes
+          no artifact of its own, so that artifact is the only one the task holds. The A2A text
+          states this without a requirement keyword, so the level is should.
+        spec_ref: "docs/specification.md#321-sendmessagerequest"
+        level: should
+        min_spec_version: "1.1"
+        tags: [artifacts, chunking]
+        requires_behaviors: [tck-user-artifact-echo]
+        preconditions:
+          capabilities:
+            userArtifacts: true
+        steps:
+          - id: create
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-user-artifact-echo append to a client artifact"
+              artifactUpdates:
+                - artifact:
+                    artifactId: "core-userart-008-input"
+                    parts:
+                      - text: "a"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_INPUT_REQUIRED
+            capture:
+              taskId: task.id
+              contextId: task.contextId
+          - id: append
+            operation: send_message
+            params:
+              artifactUpdates:
+                - taskId: "{{create.taskId}}"
+                  contextId: "{{create.contextId}}"
+                  append: true
+                  lastChunk: true
+                  artifact:
+                    artifactId: "core-userart-008-input"
+                    parts:
+                      - text: "b"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{create.taskId}}"
+          - id: read
+            operation: get_task
+            params:
+              id: "{{create.taskId}}"
+            expect:
+              status: 200
+              body:
+                id: "{{create.taskId}}"
+                status:
+                  message:
+                    parts:
+                      - text: "artifact-received:b"
+                artifacts: {count: 1}
+            repeat:
+              until: "status.message.parts[0].text == artifact-received:b"
+              max_attempts: 10
+              delay_ms: 300
+            assertions:
+              - id: one-artifact-with-both-chunks
+                description: "The task's only artifact is the updated one, holding both chunks in order"
+                source: "{{read.response}}"
+                any:
+                  path: "artifacts[*]"
+                  match:
+                    artifactId: "core-userart-008-input"
+                    parts:
+                      count: 2
+                      items:
+                        - text: "a"
+                        - text: "b"
+
+      - id: CORE-USERART-009
+        name: "A client update with append false replaces the artifact with the same artifactId"
+        description: >
+          Creates a task with a client-written artifact, then sends an update for the same
+          artifactId with append set to false. artifactId alone identifies the artifact, so the
+          update must replace it: the task holds one artifact with that id, with only the new
+          part. tck-user-artifact-echo writes no artifact of its own, so that artifact is the
+          only one the task holds. The A2A text states this without a requirement keyword, so
+          the level is should.
+        spec_ref: "docs/specification.md#321-sendmessagerequest"
+        level: should
+        min_spec_version: "1.1"
+        tags: [artifacts, chunking]
+        requires_behaviors: [tck-user-artifact-echo]
+        preconditions:
+          capabilities:
+            userArtifacts: true
+        steps:
+          - id: create
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-user-artifact-echo replace a client artifact"
+              artifactUpdates:
+                - artifact:
+                    artifactId: "core-userart-009-input"
+                    parts:
+                      - text: "old"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_INPUT_REQUIRED
+            capture:
+              taskId: task.id
+              contextId: task.contextId
+          - id: replace
+            operation: send_message
+            params:
+              artifactUpdates:
+                - taskId: "{{create.taskId}}"
+                  contextId: "{{create.contextId}}"
+                  append: false
+                  artifact:
+                    artifactId: "core-userart-009-input"
+                    parts:
+                      - text: "new"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{create.taskId}}"
+          - id: read
+            operation: get_task
+            params:
+              id: "{{create.taskId}}"
+            expect:
+              status: 200
+              body:
+                id: "{{create.taskId}}"
+                status:
+                  message:
+                    parts:
+                      - text: "artifact-received:new"
+                artifacts: {count: 1}
+            repeat:
+              until: "status.message.parts[0].text == artifact-received:new"
+              max_attempts: 10
+              delay_ms: 300
+            assertions:
+              - id: replaced
+                description: "The task's only artifact is the replaced one, holding only the new part"
+                source: "{{read.response}}"
+                any:
+                  path: "artifacts[*]"
+                  match:
+                    artifactId: "core-userart-009-input"
+                    parts:
+                      count: 1
+                      items:
+                        - text: "new"
+              - id: old-content-gone
+                description: "No artifact still holds the replaced part"
+                source: "{{read.response}}"
+                none:
+                  path: "artifacts[*].parts[*]"
+                  match:
+                    text: "old"
+
+      - id: CORE-USERART-010
+        name: "A client update to an artifact the agent does not share is rejected with InvalidParamsError"
+        description: >
+          Creates a task whose agent wrote an artifact that it does not let the client work on,
+          then sends a client update to that artifact. The artifact's role differs from the
+          sender's and the agent does not allow the update, so it must reject the request with
+          InvalidParamsError. Reading the task back must show the artifact unchanged.
+        spec_ref: "docs/specification.md#321-sendmessagerequest"
+        level: must
+        min_spec_version: "1.1"
+        tags: [artifacts, error]
+        requires_behaviors: [tck-artifact-owned]
+        preconditions:
+          capabilities:
+            userArtifacts: true
+        steps:
+          - id: create
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-artifact-owned core-userart-010-agent"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_INPUT_REQUIRED
+            capture:
+              taskId: task.id
+              contextId: task.contextId
+          - id: edit
+            operation: send_message
+            params:
+              artifactUpdates:
+                - taskId: "{{create.taskId}}"
+                  contextId: "{{create.contextId}}"
+                  artifact:
+                    artifactId: "core-userart-010-agent"
+                    parts:
+                      - text: "client edit"
+            expect_error:
+              error_type: InvalidParamsError
+          - id: read
+            operation: get_task
+            params:
+              id: "{{create.taskId}}"
+            expect:
+              status: 200
+              body:
+                id: "{{create.taskId}}"
+            assertions:
+              - id: unchanged
+                description: "The agent's artifact is still the agent's, without the client's edit"
+                source: "{{read.response}}"
+                any:
+                  path: "artifacts[*]"
+                  match:
+                    artifactId: "core-userart-010-agent"
+                    role: ROLE_AGENT
+              - id: edit-not-applied
+                description: "The rejected edit is not stored"
+                source: "{{read.response}}"
+                none:
+                  path: "artifacts[*].parts[*]"
+                  match:
+                    text: "client edit"
+
+      - id: CORE-USERART-011
+        name: "A client update to an artifact the agent shares is accepted and keeps the creator's role"
+        description: >
+          Creates a task whose agent wrote an artifact that it lets the client work on, then
+          sends a client update to that artifact. The agent decides whether an artifact is
+          shared, and this one is, so the update should be accepted. role records who created
+          the artifact, so it stays ROLE_AGENT after the client's update. The A2A text states
+          both without a requirement keyword, so the level is should.
+        spec_ref: "docs/specification.md#321-sendmessagerequest"
+        level: should
+        min_spec_version: "1.1"
+        tags: [artifacts]
+        requires_behaviors: [tck-artifact-shared]
+        preconditions:
+          capabilities:
+            userArtifacts: true
+        steps:
+          - id: create
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-artifact-shared core-userart-011-agent"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_INPUT_REQUIRED
+            capture:
+              taskId: task.id
+              contextId: task.contextId
+          - id: edit
+            operation: send_message
+            params:
+              artifactUpdates:
+                - taskId: "{{create.taskId}}"
+                  contextId: "{{create.contextId}}"
+                  artifact:
+                    artifactId: "core-userart-011-agent"
+                    parts:
+                      - text: "client edit"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{create.taskId}}"
+          - id: read
+            operation: get_task
+            params:
+              id: "{{create.taskId}}"
+            expect:
+              status: 200
+              body:
+                id: "{{create.taskId}}"
+                status:
+                  message:
+                    parts:
+                      - text: "artifact-received:client edit"
+            repeat:
+              until: "status.message.parts[0].text == artifact-received:client edit"
+              max_attempts: 10
+              delay_ms: 300
+            assertions:
+              - id: edited-keeps-role
+                description: "The artifact holds the client's edit and is still marked as the agent's"
+                source: "{{read.response}}"
+                any:
+                  path: "artifacts[*]"
+                  match:
+                    artifactId: "core-userart-011-agent"
+                    role: ROLE_AGENT
+                    parts:
+                      - text: "client edit"
