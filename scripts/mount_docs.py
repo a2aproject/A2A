@@ -223,8 +223,8 @@ def main() -> int:
     parser.add_argument('--clean', action='store_true', help='Remove mounted docs and exit.')
     args = parser.parse_args()
 
-    clean()
     if args.clean:
+        clean()
         return 0
 
     locals_: dict[str, Path] = {}
@@ -241,6 +241,8 @@ def main() -> int:
     if unknown:
         log(f'Unknown --local names: {", ".join(sorted(unknown))}')
         return 2
+
+    clean()
 
     nav_entries: list[dict] = []
     failed = False
