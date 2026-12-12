@@ -229,7 +229,10 @@ def main() -> int:
 
     locals_: dict[str, Path] = {}
     for item in args.local:
-        name, _, path = item.partition('=')
+        name, separator, path = item.partition('=')
+        if not separator or not name or not path:
+            log(f'Invalid --local override: expected NAME=PATH, got {item!r}')
+            return 2
         locals_[name] = Path(path).expanduser().resolve()
 
     try:
