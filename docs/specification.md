@@ -802,6 +802,16 @@ The A2A protocol defines a canonical data model using Protocol Buffers. All prot
 
 {{ proto_to_table("TaskArtifactUpdateEvent") }}
 
+#### 4.2.3. Metadata in task events
+
+The three `metadata` fields carried by task events have different persistence semantics:
+
+- [`TaskStatusUpdateEvent.metadata`](#421-taskstatusupdateevent) carries persistent updates to the task's root metadata. The server MUST shallow-merge it into the [`Task.metadata`](#411-task) field and persist the result in the task store.
+- [`TaskArtifactUpdateEvent.metadata`](#422-taskartifactupdateevent) is transient: it describes only the particular update event and MUST NOT be persisted in the task store.
+- [`Artifact.metadata`](#417-artifact) in a [`TaskArtifactUpdateEvent`](#422-taskartifactupdateevent) carries persistent updates to that artifact's metadata. When `append` is `false`, the artifact (including its metadata) replaces any previously stored artifact with the same ID. When `append` is `true`, the server MUST shallow-merge it into the stored artifact's metadata and persist the result.
+
+Shallow merge means keys present in the update overwrite or add to the existing keys, while keys absent from the update are preserved. An update event with no `metadata` field leaves the stored metadata unchanged.
+
 ### 4.3. Push Notification Objects
 
 <a id="TaskPushNotificationConfig"></a>
