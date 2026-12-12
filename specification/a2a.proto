@@ -456,10 +456,14 @@ message TaskStatusUpdateEvent {
 
 // A task delta where an artifact has been generated.
 message TaskArtifactUpdateEvent {
-  // The ID of the task for this artifact.
-  string task_id = 1 [(google.api.field_behavior) = REQUIRED];
-  // The ID of the context that this task belongs to.
-  string context_id = 2 [(google.api.field_behavior) = REQUIRED];
+  // The ID of the task for this artifact. Required on server-emitted events
+  // and client updates to an existing task. May be omitted on an update
+  // accompanying a task-creating message; the server assigns it.
+  string task_id = 1 [(google.api.field_behavior) = OPTIONAL];
+  // The ID of the context that this task belongs to. Required on server-emitted
+  // events and client updates to an existing task. May be omitted on an update
+  // accompanying a task-creating message; the server assigns it.
+  string context_id = 2 [(google.api.field_behavior) = OPTIONAL];
   // The artifact that was generated or updated.
   Artifact artifact = 3 [(google.api.field_behavior) = REQUIRED];
   // If true, the content of this artifact should be appended to a previously
