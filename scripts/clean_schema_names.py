@@ -43,7 +43,7 @@ def main():
     input_file = sys.argv[1]
     output_file = sys.argv[2]
 
-    with open(input_file, 'r') as f:
+    with open(input_file, 'r', encoding='utf-8') as f:
         schema = json.load(f)
 
     defs = schema.get("$defs", {})
@@ -69,7 +69,7 @@ def main():
     # 2. Update references in the entire schema
     schema = replace_refs(schema, mapping)
 
-    with open(output_file, 'w') as f:
+    with open(output_file, 'w', encoding='utf-8') as f:
         json.dump(schema, f, indent=2)
         f.write('\n')
 
