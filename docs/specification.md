@@ -154,7 +154,7 @@ The primary operation for initiating agent interactions. Clients send a message 
 
 **Behavior:**
 
-The agent MAY create a new `Task` to process the provided message asynchronously or MAY return a direct `Message` response for simple interactions. The operation MUST return immediately with either task information or response message. Task processing MAY continue asynchronously after the response when a [`Task`](#411-task) is returned.
+The agent MAY create a new `Task` to process the provided message asynchronously or MAY return a direct `Message` response for simple interactions. A direct `Message` response MUST be returned immediately. When a [`Task`](#411-task) is returned, the timing of the response follows the execution mode described in [Section 3.2.2](#322-sendmessageconfiguration): `return_immediately` expresses the client's preference, and the server MAY return early with an in-progress task instead of waiting for a terminal or interrupted state. Task processing MAY continue asynchronously after the response when a `Task` is returned.
 
 #### 3.1.2. Send Streaming Message
 
@@ -418,9 +418,9 @@ This section defines common parameter objects used across multiple operations.
 
 **Execution Mode:**
 
-The `return_immediately` field in [`SendMessageConfiguration`](#322-sendmessageconfiguration) controls whether the operation returns immediately or waits for task completion. Operations are blocking by default:
+The `return_immediately` field in [`SendMessageConfiguration`](#322-sendmessageconfiguration) expresses the client's preference for whether the operation returns immediately or waits for task completion. It is a preference, not a guarantee: the server retains control over connection management and MAY return early with an in-progress task when a request cannot reasonably be served synchronously (for example, to avoid HTTP gateway or proxy timeouts on long-running tasks). Clients MUST therefore handle an in-progress task state in the response regardless of the value they set. Operations are blocking by default:
 
-- **Blocking (`return_immediately: false` or unset)**: The operation MUST wait until the task reaches a terminal state (`TASK_STATE_COMPLETED`, `TASK_STATE_FAILED`, `TASK_STATE_CANCELED`, `TASK_STATE_REJECTED`) or an interrupted state (`TASK_STATE_INPUT_REQUIRED`, `TASK_STATE_AUTH_REQUIRED`) before returning. The response MUST include the latest task state with all artifacts and status information. This is the default behavior.
+- **Blocking (`return_immediately: false` or unset)**: The client prefers that the operation wait until the task reaches a terminal state (`TASK_STATE_COMPLETED`, `TASK_STATE_FAILED`, `TASK_STATE_CANCELED`, `TASK_STATE_REJECTED`) or an interrupted state (`TASK_STATE_INPUT_REQUIRED`, `TASK_STATE_AUTH_REQUIRED`) before returning, and the server SHOULD honor that preference when it can. However, the server MAY override this preference and return early with the latest in-progress task state (e.g., `TASK_STATE_SUBMITTED` or `TASK_STATE_WORKING`) so the client immediately receives a task handle for downstream tracking. In either case, the response MUST include the latest task state with all artifacts and status information available at return time. This is the default behavior.
 
 - **Non-Blocking (`return_immediately: true`)**: The operation MUST return immediately after creating the task, even if processing is still in progress. The returned task will have an in-progress state (e.g., `TASK_STATE_WORKING`, `TASK_STATE_INPUT_REQUIRED`). It is the caller's responsibility to poll for updates using [Get Task](#313-get-task), subscribe via [Subscribe to Task](#316-subscribe-to-task), or receive updates via push notifications.
 
@@ -541,7 +541,7 @@ Protocol bindings **MUST** map these elements to their native error representati
 
 #### 3.3.3. Asynchronous Processing
 
-A2A operations are designed for asynchronous task execution. Operations return immediately with either [`Task`](#411-task) objects or [`Message`](#414-message) objects, and when a Task is returned, processing continues in the background. Clients retrieve task updates through polling, streaming, or push notifications (see [Section 3.5](#35-task-update-delivery-mechanisms)). Agents MAY accept additional messages for tasks in non-terminal states to enable multi-turn interactions (see [Section 3.4](#34-multi-turn-interactions)).
+A2A operations are designed for asynchronous task execution. Operations return either [`Task`](#411-task) objects or [`Message`](#414-message) objects; consistent with [Section 3.2.2](#322-sendmessageconfiguration), a server MAY return an in-progress Task early even when the client requested blocking execution, and when a Task is returned, processing continues in the background. Clients retrieve task updates through polling, streaming, or push notifications (see [Section 3.5](#35-task-update-delivery-mechanisms)). Agents MAY accept additional messages for tasks in non-terminal states to enable multi-turn interactions (see [Section 3.4](#34-multi-turn-interactions)).
 
 #### 3.3.4. Capability Validation
 
