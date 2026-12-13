@@ -89,8 +89,9 @@ client in increments.
 
 ## Agent Response: Task or Message
 
-The agent response can be a new `Task` (when the agent needs to perform a
-long-running operation) or a `Message` (when the agent can respond immediately).
+In response to a Send Message request, the A2A Server can return a `Task` that
+the A2A Client can track, or a direct `Message` for an interaction that does not
+require task tracking.
 
 For more details, see [Life of a Task](./life-of-a-task.md).
 
