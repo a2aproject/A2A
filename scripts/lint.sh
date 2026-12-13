@@ -9,7 +9,7 @@ REPO_ROOT=$(cd -- "${SCRIPT_DIR}/.." &>/dev/null && pwd)
 # Absolute path to the Super Linter configuration file.
 SUPER_LINTER_ENV="${REPO_ROOT}/.github/super-linter.env"
 # Detect the default branch from the remote repository.
-DEFAULT_BRANCH=$(git remote show origin | grep 'HEAD branch' | cut -d' ' -f5)
+DEFAULT_BRANCH=$(LC_ALL=C git -C "${REPO_ROOT}" remote show origin | grep 'HEAD branch' | cut -d' ' -f5)
 
 # Run Super Linter locally using Docker.
 # This mirrors the configuration used in GitHub Actions to provide consistent linting behavior.
