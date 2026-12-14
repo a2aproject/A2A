@@ -343,7 +343,9 @@ suites:
 
       - id: CORE-LIST-002
         name: "ListTasks with includeArtifacts false omits artifacts"
-        description: "Verifies that ListTasks omits artifacts, or returns them as null, when includeArtifacts is false."
+        description: >
+          With includeArtifacts set to false, every returned task must omit the
+          artifacts field. Neither null nor an empty array counts as omission.
         spec_ref: "REQ-TASK-LIST-001"
         level: must
         requires_behaviors:
@@ -381,12 +383,15 @@ suites:
                   type: array
                   count_gte: 1
                   items:
-                    - id: "{{send.taskId}}"
-                      contextId: "{{send.contextId}}"
-                      artifacts:
-                        any_of:
-                          - absent: true
-                          - type: "null"
+                    artifacts:
+                      absent: true
+            assertions:
+              - source: "{{list.response}}"
+                any:
+                  path: "tasks[*]"
+                  match:
+                    id: "{{send.taskId}}"
+                    contextId: "{{send.contextId}}"
 
       - id: CORE-LIST-003
         name: "ListTasks response includes nextPageToken"
