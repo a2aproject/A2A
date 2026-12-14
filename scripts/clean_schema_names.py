@@ -2,6 +2,12 @@
 import json
 import sys
 
+from pathlib import Path
+
+from google.api.field_behavior_pb2 import REQUIRED, field_behavior
+from google.protobuf.descriptor_pb2 import FileDescriptorSet
+
+
 def clean_name(name):
     # Strip the .jsonschema.json suffix
     if name.endswith(".jsonschema.json"):
@@ -35,9 +41,44 @@ def replace_refs(obj, mapping):
     else:
         return obj
 
+def apply_constraints(definitions, descriptor_path):
+    """Restore A2A constraints that the ProtoJSON schema plugin omits."""
+    data = Path(descriptor_path).read_bytes()
+    descriptors = FileDescriptorSet.FromString(data)
+
+    for proto in descriptors.file:
+        for message in proto.message_type:
+            schema = definitions[message.name]
+            groups = {}
+            for field in message.field:
+                name = field.json_name
+                # Skip the synthetic oneof generated for each optional field.
+                if field.HasField("oneof_index") and not field.proto3_optional:
+                    choices = groups.setdefault(field.oneof_index, [])
+                    choices.append({"required": [name]})
+                    # The plugin also accepts the proto spelling as an alias.
+                    if field.name != name:
+                        choices.append({"required": [field.name]})
+
+                if REQUIRED not in field.options.Extensions[field_behavior]:
+                    continue
+                required = schema.setdefault("required", [])
+                if name not in required:
+                    required.append(name)
+                prop = schema["properties"][name]
+                # ListTasks must still be able to represent zero matches.
+                if message.name == "ListTasksResponse" and name == "tasks":
+                    continue
+                if prop.get("type") == "array":
+                    prop["minItems"] = max(1, prop.get("minItems", 0))
+
+            for choices in groups.values():
+                schema.setdefault("allOf", []).append({"oneOf": choices})
+
+
 def main():
     if len(sys.argv) < 3:
-        print("Usage: python clean_schema_names.py <input.json> <output.json>")
+        print("Usage: clean_schema_names.py <input> <output> [descriptor_set]")
         sys.exit(1)
 
     input_file = sys.argv[1]
@@ -64,7 +105,8 @@ def main():
             new_defs[new_name] = val
 
     schema["$defs"] = new_defs
-
+    if sys.argv[3:]:
+        apply_constraints(new_defs, sys.argv[3])
 
     # 2. Update references in the entire schema
     schema = replace_refs(schema, mapping)
