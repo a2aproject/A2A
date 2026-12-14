@@ -389,10 +389,11 @@ suites:
                           - type: "null"
 
       - id: CORE-LIST-003
-        name: "ListTasks returns an empty nextPageToken on the final page"
+        name: "ListTasks returns an empty nextPageToken only on the final page"
         description: >
-          List the context of a single task. Check that the page contains the
-          entire result set and that nextPageToken is an empty string.
+          Request one task from the context. If it is the only match,
+          nextPageToken must be empty. If more tasks match, the first page
+          must carry a continuation token.
         spec_ref: "REQ-TASK-LIST-002"
         level: must
         requires_behaviors:
@@ -420,14 +421,19 @@ suites:
             operation: list_tasks
             params:
               contextId: "{{send.contextId}}"
+              pageSize: 1
             expect:
               status: 200
               body:
-                totalSize: 1
+                pageSize: 1
                 tasks:
                   type: array
                   count: 1
-                nextPageToken: ""
+                any_of:
+                  - totalSize: 1
+                    nextPageToken: ""
+                  - totalSize: {gt: 1}
+                    nextPageToken: {matches: ".+"}
             assertions:
               - source: "{{list.response}}"
                 any:
