@@ -389,8 +389,10 @@ suites:
                           - type: "null"
 
       - id: CORE-LIST-003
-        name: "ListTasks response includes nextPageToken"
-        description: "Verifies that ListTasks responses always include nextPageToken, using an empty string for the final page."
+        name: "ListTasks returns an empty nextPageToken on the final page"
+        description: >
+          List the context of a single task. Check that the page contains the
+          entire result set and that nextPageToken is an empty string.
         spec_ref: "REQ-TASK-LIST-002"
         level: must
         requires_behaviors:
@@ -421,11 +423,11 @@ suites:
             expect:
               status: 200
               body:
+                totalSize: 1
                 tasks:
                   type: array
-                  count_gte: 1
-                nextPageToken:
-                  type: string
+                  count: 1
+                nextPageToken: ""
             assertions:
               - source: "{{list.response}}"
                 any:
