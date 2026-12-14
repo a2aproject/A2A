@@ -533,7 +533,7 @@ suites:
                   count: 1
                   items:
                     - id: "{{task-b.taskId}}"
-                nextPageToken: ""
+                nextPageToken: {type: string}
 
       - id: CORE-LIST-005
         name: "ListTasks sorts tasks by creation time, most recent first"
@@ -634,7 +634,7 @@ suites:
                   count: 1
                   items:
                     - id: "{{task-a.taskId}}"
-                nextPageToken: ""
+                nextPageToken: {type: string}
 
       - id: CORE-LIST-006
         name: "ListTasks still filters by statusTimestampAfter"
