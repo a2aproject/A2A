@@ -444,6 +444,7 @@ suites:
           creation time instead, which CORE-LIST-005 checks. The steps wait a little over a
           second between changes, so that a server that keeps timestamps to the second can
           still tell them apart.
+          Request one task per page and follow the cursor to check the order.
         spec_ref: "docs/specification.md#314-list-tasks"
         level: must
         max_spec_version: "1.0"
@@ -506,15 +507,33 @@ suites:
             operation: list_tasks
             params:
               contextId: "{{task-a.contextId}}"
+              pageSize: 1
             expect:
               status: 200
               body:
                 tasks:
                   type: array
-                  count: 2
+                  count: 1
                   items:
                     - id: "{{task-a.taskId}}"
+                nextPageToken: {matches: ".+"}
+            capture:
+              cursor: nextPageToken
+          - id: next-page
+            operation: list_tasks
+            params:
+              contextId: "{{task-a.contextId}}"
+              pageSize: 1
+              pageToken: "{{list.cursor}}"
+            expect:
+              status: 200
+              body:
+                tasks:
+                  type: array
+                  count: 1
+                  items:
                     - id: "{{task-b.taskId}}"
+                nextPageToken: {type: string}
 
       - id: CORE-LIST-005
         name: "ListTasks sorts tasks by creation time, most recent first"
@@ -526,6 +545,7 @@ suites:
           updatedAt, so the level is should. The steps wait a little over a second between
           changes, so that a server that keeps timestamps to the second can still tell them
           apart.
+          Request one task per page and follow the cursor to check the order.
         spec_ref: "docs/specification.md#314-list-tasks"
         level: should
         min_spec_version: "1.1"
@@ -588,15 +608,33 @@ suites:
             operation: list_tasks
             params:
               contextId: "{{task-a.contextId}}"
+              pageSize: 1
             expect:
               status: 200
               body:
                 tasks:
                   type: array
-                  count: 2
+                  count: 1
                   items:
                     - id: "{{task-b.taskId}}"
+                nextPageToken: {matches: ".+"}
+            capture:
+              cursor: nextPageToken
+          - id: next-page
+            operation: list_tasks
+            params:
+              contextId: "{{task-a.contextId}}"
+              pageSize: 1
+              pageToken: "{{list.cursor}}"
+            expect:
+              status: 200
+              body:
+                tasks:
+                  type: array
+                  count: 1
+                  items:
                     - id: "{{task-a.taskId}}"
+                nextPageToken: {type: string}
 
       - id: CORE-LIST-006
         name: "ListTasks still filters by statusTimestampAfter"
