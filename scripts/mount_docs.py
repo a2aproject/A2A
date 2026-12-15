@@ -58,6 +58,7 @@ def load_manifest(path: Path) -> list[dict]:
     data = yaml.safe_load(path.read_text(encoding='utf-8')) or {}
     entries = data.get('mounts') or []
     seen: set[str] = set()
+    mount_paths: dict[Path, str] = {}
     for entry in entries:
         name = entry.get('name', '')
         if not NAME_RE.match(name):
@@ -69,7 +70,15 @@ def load_manifest(path: Path) -> list[dict]:
             raise ValueError(f'{name}: repo must be "owner/repo"')
         if not REF_RE.match(str(entry.get('ref', 'main'))):
             raise ValueError(f'{name}: invalid ref')
-        safe_relpath(entry.get('mount_path', ''), f'{name}: mount_path')
+        mount_path = safe_relpath(
+            entry.get('mount_path', ''), f'{name}: mount_path'
+        )
+        if mount_path in mount_paths:
+            raise ValueError(
+                f'Duplicate mount_path: {mount_path.as_posix()} '
+                f'({mount_paths[mount_path]} and {name})'
+            )
+        mount_paths[mount_path] = name
         safe_relpath(entry.get('source_dir', 'docs'), f'{name}: source_dir')
         if not entry.get('nav_title'):
             raise ValueError(f'{name}: nav_title is required')
