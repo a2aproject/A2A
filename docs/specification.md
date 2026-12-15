@@ -1131,7 +1131,7 @@ When an agent supports multiple protocols, all supported protocols **MUST**:
 ### 5.2. Protocol Selection and Negotiation
 
 - **Agent Declaration**: Agents **MUST** declare all supported protocols in their AgentCard
-- **Client Choice**: Clients **MAY** choose any protocol declared by the agent
+- **Client Choice**: Clients **MUST** follow the selection rules in [Section 8.3.2](#832-client-protocol-selection) when choosing the initial transport
 - **Fallback Behavior**: Clients **SHOULD** implement fallback logic for alternative protocols
 
 ### 5.3. Method Mapping Reference
