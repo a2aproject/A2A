@@ -11,7 +11,7 @@ Part of the <a href="https://aaif.io/"><picture><source media="(prefers-color-sc
 <details>
   <summary>🌐 Language</summary>
   <p><a href="README.md" lang="en">English</a> (original)</p>
-  <p>Machine translations of the README on <code>main</code> by Google Translate. If a link fails, use your browser’s translation feature on this page.</p>
+  <p>Machine translations of the README on <code>main</code> by Google Translate. If a link fails, use your browser to translate this page.</p>
   <p>
     <a href="https://translate.google.com/translate?sl=en&amp;tl=zh-CN&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="zh-CN">简体中文</a>
     | <a href="https://translate.google.com/translate?sl=en&amp;tl=zh-TW&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="zh-TW">繁體中文</a>
