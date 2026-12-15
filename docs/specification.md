@@ -3045,10 +3045,11 @@ Custom bindings **MUST**:
 
 ### 12.7. Agent Card Declaration
 
-Custom bindings **MUST** be declared in the Agent Card:
+Custom bindings **MUST** be declared in the Agent Card's `supportedInterfaces` list. Each [`AgentInterface`](#446-agentinterface) has three required fields.
 
-1. **Transport Identifier**: Use a URI to identify the binding (see [Section 5.8](#58-custom-binding-identification))
-2. **Endpoint URL**: Provide the full URL where the binding is available
+1. `protocolBinding` identifies the binding and **SHOULD** be a URI (see [Section 5.8](#58-custom-binding-identification))
+2. `url` specifies the full URL where the binding is available
+3. `protocolVersion` specifies the A2A protocol version the interface supports
 
 **Example:**
 
@@ -3057,7 +3058,8 @@ Custom bindings **MUST** be declared in the Agent Card:
   "supportedInterfaces": [
     {
       "url": "wss://agent.example.com/a2a/websocket",
-      "protocolBinding": "https://example.com/bindings/websocket/v1"
+      "protocolBinding": "https://example.com/bindings/websocket/v1",
+      "protocolVersion": "1.0"
     }
   ]
 }
