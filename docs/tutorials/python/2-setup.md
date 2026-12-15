@@ -41,7 +41,7 @@ We recommend using a virtual environment for Python projects. The A2A Python SDK
 2. **Install the A2A SDK and its required Python dependencies:**
 
     ```bash
-    pip install -r samples/python/requirements.txt
+    pip install -r samples/python/agents/helloworld/requirements.txt
     ```
 
 ## Verify Installation
