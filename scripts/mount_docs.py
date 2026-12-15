@@ -223,13 +223,16 @@ def main() -> int:
     parser.add_argument('--clean', action='store_true', help='Remove mounted docs and exit.')
     args = parser.parse_args()
 
-    clean()
     if args.clean:
+        clean()
         return 0
 
     locals_: dict[str, Path] = {}
     for item in args.local:
-        name, _, path = item.partition('=')
+        name, separator, path = item.partition('=')
+        if not separator or not name or not path:
+            log(f'Invalid --local override: expected NAME=PATH, got {item!r}')
+            return 2
         locals_[name] = Path(path).expanduser().resolve()
 
     try:
@@ -241,6 +244,8 @@ def main() -> int:
     if unknown:
         log(f'Unknown --local names: {", ".join(sorted(unknown))}')
         return 2
+
+    clean()
 
     nav_entries: list[dict] = []
     failed = False
