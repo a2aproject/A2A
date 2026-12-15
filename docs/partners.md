@@ -159,6 +159,7 @@ To join this list, open a pull request that adds your company in alphabetical or
 - [Solo.io](https://www.solo.io/)
 - [Space Auto](https://space.auto/)
 - [Stacklok, Inc](https://stacklok.com)
+- [StellarFirm.ai](https://stellarfirm.ai/docs/getting-started/send-tasks-from-your-agent)
 - [Strale](https://strale.dev)
 - [Supertab](https://www.supertab.co/post/supertab-connect-partners-with-google-cloud-to-enable-ai-agents)
 - [Suzega](https://suzega.com/)
