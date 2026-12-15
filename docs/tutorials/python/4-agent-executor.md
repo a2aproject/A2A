@@ -22,7 +22,7 @@ Let's look at `agent_executor.py`. It defines `HelloWorldAgentExecutor`.
     --8<-- "https://raw.githubusercontent.com/a2aproject/a2a-samples/refs/heads/main/samples/python/agents/helloworld/agent_executor.py:HelloWorldAgent"
     ```
 
-    It has a simple `invoke` method that returns the string "Hello, World!".
+    It has a simple `invoke` method that returns `Hello, World! I have received your request (<user text>)`.
 
 2. **The Executor (`HelloWorldAgentExecutor`)**:
     This class implements the `AgentExecutor` interface.
@@ -47,7 +47,7 @@ Let's look at `agent_executor.py`. It defines `HelloWorldAgentExecutor`.
 
         **Step 2.** It enqueues a `TaskStatusUpdateEvent` with a state of `TASK_STATE_WORKING` to indicate the agent has begun processing.
 
-        **Step 3.** It calls `self.agent.invoke()` to execute the actual business logic (which simply returns "Hello, World!").
+        **Step 3.** It calls `self.agent.invoke()` to execute the actual business logic (which returns `Hello, World! I have received your request (<user text>)`).
 
         **Step 4.** It enqueues a `TaskArtifactUpdateEvent` containing the result text from the agent.
 

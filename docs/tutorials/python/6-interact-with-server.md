@@ -10,19 +10,19 @@ The `test_client.py` script demonstrates how to:
 2. Create a client using `create_client`.
 3. Send both `Send Message` and `Send Streaming Message` requests.
 
-Open a **new terminal window**, activate your virtual environment, and navigate to the `a2a-samples` directory.
-
-Activate the virtual environment (be sure to do this in the same directory where you created it):
+Open a **new terminal window**, navigate to the `a2a-samples` directory, and activate the virtual environment you created there in step 2:
 
 === "Mac/Linux"
 
     ```sh
+    cd a2a-samples
     source .venv/bin/activate
     ```
 
 === "Windows"
 
     ```powershell
+    cd a2a-samples
     .venv\Scripts\activate
     ```
 
@@ -70,21 +70,26 @@ Let's look at key parts of `test_client.py`:
 When you run `test_client.py`, you'll see output for:
 
 - The public agent card, displayed in a formatted summary.
-- The non-streaming response: a single `task` in protobuf text format containing the completed status, the generated artifact with "Hello, World!", and the agent's intermediate status message in history.
+- The non-streaming response: a single `task` in protobuf text format containing the completed status, the generated artifact with the "Hello, World!" reply, and the agent's intermediate status message in history.
 - The streaming response: four chunks — the initial `task`, a `status_update` for WORKING, an `artifact_update` with the result, and a final `status_update` for COMPLETED.
-- The extended agent card, displayed in a formatted summary (with an additional `super_hello_world` skill).
+- The extended agent card, displayed in a formatted summary (with an additional `echo_bot_super_mode` skill).
 
 The `id` fields in the output will vary with each run.
 
 ```console { .no-copy }
+Initializes the A2ACardResolver instance with an HTTP client
+
+Successfully fetched the public agent card:
+====================================================
                      AgentCard
+====================================================
 --- General ---
 Name        : Hello World Agent
 Description : Just a hello world agent
 Version     : 0.0.1
 
 --- Interfaces ---
-  [0] http://127.0.0.1:9999  (JSONRPC)
+  [0] http://127.0.0.1:9999  (JSONRPC 1.0)
 
 --- Capabilities ---
 Streaming           : True
@@ -97,29 +102,43 @@ Output : text/plain
 
 --- Skills ---
 ----------------------------------------------------
-  ID          : hello_world
-  Name        : Returns hello world
-  Description : just returns hello world
-  Tags        : hello world
+  ID          : echo_bot
+  Name        : Echo Bot
+  Description : An example agent that acknowledges client request and responds with a "Hello World" message.
+  Tags        : a2a, echo-example
   Example     : hi
-  Example     : hello world
+  Example     : how are you
+====================================================
+Initializes the A2ACardResolver instance with an HTTP client
 
---- Non-Streaming Call ---
+Successfully fetched the public agent card:
 
-Non-streaming Client initialized.
+--- Public Agent Card - Non-Streaming Call ---
+
+Initializing a non-streaming client.
 Response:
-// Non-streaming response
 task {
   id: "xxxxxxxx"
   context_id: "yyyyyyyy"
   status {
     state: TASK_STATE_COMPLETED
+    message {
+      message_id: "wwwwwwww-2"
+      role: ROLE_AGENT
+      parts {
+        text: "Request is completed!"
+      }
+    }
+    timestamp {
+      seconds: 1796398093
+      nanos: 595742000
+    }
   }
   artifacts {
     artifact_id: "zzzzzzzz"
-    name: "result"
     parts {
-      text: "Hello, World!"
+      text: "Hello, World! I have received your request (Hi there!)"
+      media_type: "text/plain"
     }
   }
   history {
@@ -128,7 +147,7 @@ task {
     task_id: "xxxxxxxx"
     role: ROLE_USER
     parts {
-      text: "Say hello."
+      text: "Hi there!"
     }
   }
   history {
@@ -140,7 +159,14 @@ task {
   }
 }
 
-// Streaming response
+Initializes the A2ACardResolver instance with an HTTP client
+
+Successfully fetched the public agent card:
+
+--- Public Agent Card - Streaming Call ---
+
+Initializing a streaming client.
+Response:
 task {
   id: "xxxxxxxx-s"
   context_id: "yyyyyyyy-s"
@@ -148,61 +174,83 @@ task {
     state: TASK_STATE_SUBMITTED
   }
   history {
-    message_id: "vvvvvvvv"
+    message_id: "vvvvvvvv-s"
     context_id: "yyyyyyyy-s"
     task_id: "xxxxxxxx-s"
     role: ROLE_USER
     parts {
-      text: "Say hello."
+      text: "Hi there!"
     }
   }
 }
 
-Response chunk:
 status_update {
   task_id: "xxxxxxxx-s"
   context_id: "yyyyyyyy-s"
   status {
     state: TASK_STATE_WORKING
     message {
-      message_id: "zzzzzzzz-s"
+      message_id: "wwwwwwww-s"
       role: ROLE_AGENT
       parts {
         text: "Processing request..."
       }
     }
-  }
-}
-
-Response chunk:
-artifact_update {
-  task_id: "xxxxxxxx-s"
-  context_id: "yyyyyyyy-s"
-  artifact {
-    artifact_id: "wwwwwwww-s"
-    name: "result"
-    parts {
-      text: "Hello, World!"
+    timestamp {
+      seconds: 1796398093
+      nanos: 607072000
     }
   }
 }
 
-Response chunk:
+artifact_update {
+  task_id: "xxxxxxxx-s"
+  context_id: "yyyyyyyy-s"
+  artifact {
+    artifact_id: "zzzzzzzz-s"
+    parts {
+      text: "Hello, World! I have received your request (Hi there!)"
+      media_type: "text/plain"
+    }
+  }
+}
+
 status_update {
   task_id: "xxxxxxxx-s"
   context_id: "yyyyyyyy-s"
   status {
     state: TASK_STATE_COMPLETED
+    message {
+      message_id: "wwwwwwww-s2"
+      role: ROLE_AGENT
+      parts {
+        text: "Request is completed!"
+      }
+    }
+    timestamp {
+      seconds: 1796398093
+      nanos: 607107000
+    }
   }
 }
+
+Initializes the A2ACardResolver instance with an HTTP client
+
+Successfully fetched the public agent card:
+
+--- Extended Agent Card - Non-Streaming Call ---
+
+Successfully fetched the authenticated extended agent card:
+====================================================
                      AgentCard
+====================================================
 --- General ---
 Name        : Hello World Agent - Extended Edition
 Description : The full-featured hello world agent for authenticated users.
 Version     : 0.0.2
 
 --- Interfaces ---
-  [0] http://127.0.0.1:9999  (JSONRPC)
+  [0] http://127.0.0.1:9999  (JSONRPC 1.0)
 
 --- Capabilities ---
 Streaming           : True
@@ -215,22 +263,23 @@ Output : text/plain
 
 --- Skills ---
 ----------------------------------------------------
-  ID          : hello_world
-  Name        : Returns hello world
-  Description : just returns hello world
-  Tags        : hello world
+  ID          : echo_bot
+  Name        : Echo Bot
+  Description : An example agent that acknowledges client request and responds with a "Hello World" message.
+  Tags        : a2a, echo-example
   Example     : hi
-  Example     : hello world
+  Example     : how are you
 ----------------------------------------------------
-  ID          : super_hello_world
-  Name        : Returns a SUPER Hello World
-  Description : A more enthusiastic greeting, only for authenticated users.
-  Tags        : hello world, super, extended
+  ID          : echo_bot_super_mode
+  Name        : Echo Bot (Super Mode)
+  Description : An extended version of Echo Bot that responds with extra enthusiasm!
+  Tags        : a2a, echo-example, extended
   Example     : super hi
   Example     : give me a super hello
+====================================================
 ```
 
-_(Actual IDs like `xxxxxxxx`, `yyyyyyyy`, `zzzzzzzz`, `wwwwwwww`, and `vvvvvvvv` will be different UUIDs in each run.)_
+_(Actual IDs like `xxxxxxxx`, `yyyyyyyy`, `zzzzzzzz`, `wwwwwwww`, and `vvvvvvvv` will be different UUIDs in each run, and the `timestamp` values will differ too.)_
 
 This confirms your server is correctly handling basic A2A interactions with the updated SDK structure.
 
