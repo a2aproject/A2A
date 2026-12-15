@@ -8,57 +8,81 @@ categories:
 
 # How to become an A2A partner
 
-The [A2A partners page](../../partners.md) lists companies that use A2A in real products. This post covers who qualifies, what we check, and how to get your pull request merged on the first try.
+More than 150 companies are now listed on the [A2A partners page](../../partners.md), and the list grows every week. If your product uses A2A, you can join them. This guide shows you how to check you're ready, open the pull request, and get it merged on the first review.
 
 <!-- more -->
 
-## Who qualifies
+## Who can join
 
-You qualify if your product uses A2A in one of two ways:
+Partners use A2A in a product that real customers use. That usually means one of two things:
 
-1. **You run a platform for A2A agents.** Your users build, host, find, or connect A2A agents on your platform, and use them to reach your services. Examples: an agent marketplace, a hosting or orchestration platform, a gateway.
-2. **Your product offers its features over A2A.** Your product exposes an A2A agent, so your customers' agents can call it when they need it. Example: a SaaS product that publishes an Agent Card so other agents can check stock, place orders, or read account data.
+- **You run a platform for A2A agents.** Your users build, host, find, or connect A2A agents with your product. Examples: an agent marketplace, a hosting platform, an agent gateway.
+- **Your product offers its features over A2A.** You publish an A2A agent, so your customers' agents can use your service when they need it. Example: a store that lets agents search products and place orders.
 
-Either way, A2A is part of how your customers get value from your product. You get more from A2A, and you help it reach more real problems.
+In both cases A2A helps your customers get work done, and your product helps A2A solve more real problems.
 
 These don't qualify:
 
-- Personal projects or a GitHub repository on its own.
-- New protocols or standards. Propose those as A2A extensions in a GitHub issue.
-- Sites where visitors hit a login screen before they can see what you offer.
+- Personal projects, or a GitHub repository with no product behind it.
+- A new protocol or standard. Propose it as an A2A extension in a GitHub issue instead.
+- A site that shows a login screen before visitors can see what you offer.
 
-## What we check
+## Before you open a pull request
 
-- **A public landing page** that explains your A2A offering without a login.
-- **Public proof of A2A use**, such as a docs page, blog post, or press release that mentions A2A.
-- **An Agent Card** (if you have one) at `/.well-known/agent-card.json` that advertises A2A 1.0. You can keep 0.3 as a second interface for older clients.
+Check these three things. Most rejected pull requests miss one of them.
 
-We test cards with the [A2A CLI](https://github.com/a2aproject/a2a-cli):
+### 1. A public landing page
+
+Open your link in a private browser window. Someone with no account should be able to see what your product does and how it uses A2A.
+
+### 2. Public proof that you use A2A
+
+Link to a docs page, blog post, or press release that mentions A2A. A page that shows how your users connect to your agent is the best proof.
+
+### 3. A working Agent Card (if you publish an agent)
+
+Serve your card at `/.well-known/agent-card.json` and advertise A2A 1.0. You can keep a 0.3 interface alongside it for older clients.
+
+Test it with the [A2A CLI](https://github.com/a2aproject/a2a-cli), the same tool reviewers use:
 
 ```bash
+brew tap a2aproject/a2a-cli https://github.com/a2aproject/a2a-cli
+brew install a2a
+
 a2a card get -a https://your-company.com
 ```
 
-Run it yourself first and paste the output into your PR. It's the fastest way to get approved.
+On Windows, run `winget install a2aproject.a2acli`. A good result lists your agent's name, skills, and an `A2A v1.0` interface:
 
-## How to apply
+```text
+Interfaces:
+  JSONRPC (A2A v1.0)     https://your-company.com/a2a
+```
 
-1. Fork [a2aproject/A2A](https://github.com/a2aproject/A2A) and add one line to `docs/partners.md`, in alphabetical order: `- [Your Company](https://your-company.com)`.
-2. Open a PR titled `docs: add <Company> to partners list`.
-3. Fill in the partner section of the PR template: a one-sentence description, your proof link, your Agent Card URL, and the CLI output.
-4. Reply to reviewer questions within 14 days. Inactive PRs are marked stale and then closed.
+Paste this output into your pull request. It's the fastest way to get approved.
+
+## Open the pull request
+
+1. Fork [a2aproject/A2A](https://github.com/a2aproject/A2A).
+2. Add one line to `docs/partners.md`, in alphabetical order:
+
+    ```markdown
+    - [Your Company](https://your-company.com)
+    ```
+
+3. Open a pull request titled `docs: add Your Company to partners list`.
+4. Fill in the **Partner PRs** section of the template:
+    - One sentence on what your product does with A2A.
+    - Your proof link.
+    - Your Agent Card URL and the `a2a card get` output.
+5. Reply to review comments within 14 days. Pull requests with no activity are marked stale and then closed.
 
 The full checklist is in the [Partner PR Guide](https://github.com/a2aproject/A2A/blob/main/PARTNER_GUIDE.md).
 
-## Why PRs stall
+## Stay listed
 
-- The link goes to a login page.
-- The submission is a personal project.
-- There's no public proof of A2A use.
-- The Agent Card only advertises 0.3.
-- A link fails the automated link check.
-- Someone already opened a PR for the same company.
+We check partner links automatically and remove dead ones without notice. If your domain or landing page changes, open a pull request to update your entry.
 
-## Staying listed
+## Thank you
 
-We check partner links automatically and clean up the list regularly. If your domain or URL changes, open a PR to update your entry. Dead links are removed without notice.
+Every partner makes A2A more useful for the next developer. Thank you for building with A2A, and welcome to the community.
