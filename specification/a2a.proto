@@ -152,11 +152,16 @@ message SendMessageConfiguration {
   // value of zero is a request to not include any messages. The server MUST NOT
   // return more messages than the provided value, but MAY apply a lower limit.
   optional int32 history_length = 3;
+  // Client preference for execution mode; not a guarantee.
   // If `true`, the operation returns immediately after creating the task,
   // even if processing is still in progress.
-  // If `false` (default), the operation MUST wait until the task reaches a
-  // terminal (`COMPLETED`, `FAILED`, `CANCELED`, `REJECTED`) or interrupted
-  // (`INPUT_REQUIRED`, `AUTH_REQUIRED`) state before returning.
+  // If `false` (default), the client prefers that the operation wait until
+  // the task reaches a terminal (`COMPLETED`, `FAILED`, `CANCELED`,
+  // `REJECTED`) or interrupted (`INPUT_REQUIRED`, `AUTH_REQUIRED`) state
+  // before returning, and the server SHOULD honor that preference when it
+  // can. The server MAY override it and return early with an in-progress
+  // task (e.g. to avoid gateway timeouts on long-running tasks), so
+  // clients MUST handle an in-progress task state in either mode.
   bool return_immediately = 4;
 }
 
