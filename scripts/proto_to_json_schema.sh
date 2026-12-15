@@ -86,6 +86,7 @@ INCLUDE_FLAGS=("-I$TEMP_DIR" "${INCLUDE_FLAGS[@]}")
 # Step 1: Generate individual JSON Schema files with JSON field names (camelCase)
 echo "→ Generating JSON Schema from proto..." >&2
 if ! protoc "${INCLUDE_FLAGS[@]}" \
+  --descriptor_set_out="$TEMP_DIR/a2a.pb" \
   --jsonschema_out="$TEMP_DIR" \
   --jsonschema_opt=target=json-bundle \
   "$CLEAN_PROTO_FILE" 2>&1; then
@@ -119,7 +120,7 @@ jq -s '
 
 # Step 3: Post-process with Python script to clean up definition names and references
 echo "→ Cleaning up definition names..." >&2
-python3 "$ROOT_DIR/scripts/clean_schema_names.py" "$UNFILTERED_OUTPUT" "$OUTPUT"
+python3 "$ROOT_DIR/scripts/clean_schema_names.py" "$UNFILTERED_OUTPUT" "$OUTPUT" "$TEMP_DIR/a2a.pb"
 
 # Count definitions
 DEF_COUNT=$(jq '."$defs" | length' "$OUTPUT")
