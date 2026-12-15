@@ -130,6 +130,10 @@ To graduate an experimental extension or binding to official status:
         `experimental-cpb-*` to `cpb-*`; documentation is added to the A2A
         website's custom protocol bindings page
 
+See the [A2A Extensions List](extensions-list.md) to browse currently listed
+extensions and
+[custom protocol bindings](extensions-list.md#custom-protocol-bindings).
+
 ### Official Iteration
 
 Once official, extensions and bindings may be iterated on:
