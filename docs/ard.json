@@ -1,0 +1,115 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "A2A Protocol Curated Directory",
+    "identifier": "https://a2a-protocol.org",
+    "documentationUrl": "https://a2a-protocol.org/"
+  },
+  "entries": [
+    {
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:a2a-protocol.org:directory:agentbin-echo",
+      "displayName": "AgentBin Echo Agent",
+      "type": "application/a2a-agent-card+json",
+      "url": "https://agentbin.greensmoke-1163cb63.eastus.azurecontainerapps.io/echo/.well-known/agent-card.json",
+      "description": "Minimal unauthenticated A2A v1.0 echo agent for smoke-testing client connectivity.",
+      "tags": ["a2a", "testing", "developer", "v1.0"],
+      "capabilities": ["echo"],
+      "representativeQueries": [
+        "test basic A2A v1.0 client connectivity",
+        "unauthenticated A2A echo test agent"
+      ],
+      "metadata": {
+        "curatedListing": true,
+        "publisherUrl": "https://github.com/darrelmiller/agentbin"
+      }
+    },
+    {
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:a2a-protocol.org:directory:agentbin-spec",
+      "displayName": "AgentBin Spec Agent",
+      "type": "application/a2a-agent-card+json",
+      "url": "https://agentbin.greensmoke-1163cb63.eastus.azurecontainerapps.io/spec/.well-known/agent-card.json",
+      "description": "Public unauthenticated A2A v1.0 test bed covering 8 skills including streaming, multi-turn, cancellation, and error states.",
+      "tags": ["a2a", "testing", "developer", "v1.0", "conformance"],
+      "capabilities": [
+        "message-only",
+        "task-lifecycle",
+        "task-failure",
+        "task-cancel",
+        "multi-turn",
+        "streaming",
+        "long-running",
+        "data-types"
+      ],
+      "representativeQueries": [
+        "test A2A v1.0 streaming and task lifecycle",
+        "public A2A compliance test bed agent"
+      ],
+      "metadata": {
+        "curatedListing": true,
+        "publisherUrl": "https://github.com/darrelmiller/agentbin"
+      }
+    },
+    {
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:a2a-protocol.org:directory:atlassian-rovo",
+      "displayName": "Atlassian Rovo",
+      "type": "application/a2a-agent-card+json",
+      "url": "https://a2a.atlassian.com/.well-known/agent.json",
+      "description": "Cloud-hosted A2A gateway for Atlassian Rovo covering Jira and Confluence workflows (A2A v0.3, OAuth 2.0 PKCE).",
+      "tags": ["a2a", "enterprise", "jira", "confluence", "saas"],
+      "capabilities": ["Work in Jira", "Work in Confluence"],
+      "representativeQueries": [
+        "search Jira issues and Confluence pages via A2A",
+        "connect to Atlassian Rovo over A2A"
+      ],
+      "metadata": {
+        "curatedListing": true,
+        "publisherUrl": "https://www.atlassian.com"
+      }
+    },
+    {
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:a2a-protocol.org:skills:a2a-cli",
+      "displayName": "A2A CLI Skill (a2a-cli)",
+      "type": "application/agent-skills+md",
+      "url": "https://raw.githubusercontent.com/a2aproject/a2a-cli/main/skills/a2a-cli/SKILL.md",
+      "description": "Official Agent Skill teaching coding agents how to discover Agent Cards, send messages, and manage tasks with a2a-cli.",
+      "tags": ["a2a", "skill", "cli", "official"],
+      "capabilities": ["a2a card get", "a2a send", "a2a tasks"],
+      "representativeQueries": [
+        "interact with remote A2A agents using a2a-cli",
+        "fetch an Agent Card and stream A2A tasks from the terminal"
+      ]
+    },
+    {
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:a2a-protocol.org:skills:a2a-agents",
+      "displayName": "A2A Serve Agents Skill (a2a-agents)",
+      "type": "application/agent-skills+md",
+      "url": "https://raw.githubusercontent.com/a2aproject/a2a-serve/main/skills/a2a-agents/SKILL.md",
+      "description": "Official Agent Skill for discovering and collaborating with remote coding agents exposed via a2a-serve.",
+      "tags": ["a2a", "skill", "a2a-serve", "official"],
+      "capabilities": ["peer discovery", "remote agent delegation"],
+      "representativeQueries": [
+        "call peer coding agents over a2a-serve",
+        "discover and delegate tasks to A2A agents"
+      ]
+    },
+    {
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:a2a-protocol.org:skills:a2a-mailbox",
+      "displayName": "A2A Serve Mailbox Skill (a2a-mailbox)",
+      "type": "application/agent-skills+md",
+      "url": "https://raw.githubusercontent.com/a2aproject/a2a-serve/main/skills/a2a-mailbox/SKILL.md",
+      "description": "Official Agent Skill for asynchronous inbox and mailbox workflows with a2a-serve peers.",
+      "tags": ["a2a", "skill", "a2a-serve", "async", "official"],
+      "capabilities": ["async mailbox", "peer messaging"],
+      "representativeQueries": [
+        "check asynchronous A2A mailbox messages in a2a-serve",
+        "send and receive async agent messages"
+      ]
+    }
+  ]
+}

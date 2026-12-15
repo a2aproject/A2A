@@ -691,3 +691,227 @@ iframe.video-container {
     display: none;
   }
 }
+
+/* ARD Agent Finder */
+.ard-finder {
+  margin: 1.25rem 0 1.75rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 8px;
+  background-color: var(--md-code-bg-color);
+}
+
+.ard-finder-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.ard-finder-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ard-finder-field-select {
+  flex: 1 1 14rem;
+}
+
+.ard-finder-field-query {
+  flex: 2 1 16rem;
+}
+
+.ard-finder-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--md-default-fg-color);
+}
+
+.ard-finder-select,
+.ard-finder-input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--md-default-fg-color--light);
+  border-radius: 6px;
+  background-color: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+  font-size: 0.8rem;
+  font-family: inherit;
+}
+
+.ard-finder-select:focus-visible,
+.ard-finder-input:focus-visible {
+  border-color: var(--md-typeset-a-color);
+  outline: 2px solid var(--md-typeset-a-color);
+  outline-offset: 2px;
+}
+
+.md-typeset .ard-finder-submit {
+  padding: 0.45rem 1.1rem;
+  font-size: 0.8rem;
+}
+
+.md-typeset .ard-finder-submit:focus-visible {
+  outline: 2px solid var(--md-typeset-a-color);
+  outline-offset: 2px;
+}
+
+.ard-finder-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+
+.ard-finder-chip {
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--md-default-fg-color--light);
+  border-radius: 999px;
+  background-color: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+  font-size: 0.72rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.ard-finder-chip:hover,
+.ard-finder-chip:focus-visible {
+  border-color: var(--md-typeset-a-color);
+  color: var(--md-typeset-a-color);
+}
+
+.ard-finder-chip:focus-visible {
+  outline: 2px solid var(--md-typeset-a-color);
+  outline-offset: 2px;
+}
+
+.ard-finder-status {
+  margin-top: 0.75rem;
+  font-size: 0.78rem;
+  color: var(--md-default-fg-color);
+  overflow-wrap: anywhere;
+}
+
+.ard-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ard-finder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+.ard-result-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.85rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 6px;
+  background-color: var(--md-default-bg-color);
+}
+
+.ard-result-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.ard-result-card-title {
+  font-weight: 600;
+  font-size: 0.82rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.ard-result-card-title:focus-visible {
+  outline: 2px solid var(--md-typeset-a-color);
+  outline-offset: 2px;
+}
+
+.ard-result-card-badge {
+  flex-shrink: 0;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  background-color: var(--md-code-bg-color);
+  color: var(--md-default-fg-color);
+  font-size: 0.65rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ard-result-card-desc {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--md-default-fg-color--light);
+  overflow-wrap: anywhere;
+}
+
+.ard-result-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-top: auto;
+  padding-top: 0.35rem;
+}
+
+.ard-result-card-type {
+  font-size: 0.65rem;
+  overflow-wrap: anywhere;
+}
+
+.ard-result-card-copy {
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--md-default-fg-color--light);
+  border-radius: 4px;
+  background-color: transparent;
+  color: var(--md-default-fg-color);
+  font-size: 0.68rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.ard-result-card-copy:hover,
+.ard-result-card-copy:focus-visible {
+  border-color: var(--md-typeset-a-color);
+  color: var(--md-typeset-a-color);
+}
+
+.ard-result-card-copy:focus-visible {
+  outline: 2px solid var(--md-typeset-a-color);
+  outline-offset: 2px;
+}
+
+.ard-finder-empty {
+  margin: 0.75rem 0 0;
+  font-size: 0.8rem;
+  color: var(--md-default-fg-color);
+}
+
+.ard-finder-disclosure {
+  margin: 0.65rem 0 0;
+  font-size: 0.7rem;
+  color: var(--md-default-fg-color);
+}

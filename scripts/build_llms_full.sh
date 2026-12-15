@@ -58,16 +58,36 @@ if [ -f "${DOCS_DIR}/llms-reference.txt" ]; then
 fi
 
 # --- Helper function to drop layout-only markup from Markdown ---
-# Removes lines that are nothing but a styling wrapper or an HTML comment, so the
-# output reads as prose. Content-bearing HTML (images, iframes, tables) is kept,
-# and fenced code blocks are left untouched so HTML examples survive intact.
+# Removes lines that are nothing but a styling wrapper or an HTML comment,
+# interactive `data-ard-finder` widget blocks, and `{ data-ard-* }` attr_list
+# markers, so the output reads as clean prose. Content-bearing HTML (images,
+# iframes, tables) is kept, and fenced code blocks are left untouched.
 strip_layout_markup() {
   awk '
     /^[[:space:]]*(```|~~~)/ { in_fence = !in_fence; print; next }
     in_fence { print; next }
+    skip_widget_depth > 0 {
+      line = $0
+      opens = gsub(/<div([[:space:]>]|$)/, "&", line)
+      closes = gsub(/<\/div>/, "&", line)
+      skip_widget_depth += opens - closes
+      if (skip_widget_depth < 0) skip_widget_depth = 0
+      next
+    }
+    /^[[:space:]]*<div[^>]*data-ard-finder/ {
+      line = $0
+      opens = gsub(/<div([[:space:]>]|$)/, "&", line)
+      closes = gsub(/<\/div>/, "&", line)
+      skip_widget_depth = opens - closes
+      if (skip_widget_depth < 0) skip_widget_depth = 0
+      next
+    }
     /^[[:space:]]*<\/?(div|span|section)[^>]*>[[:space:]]*$/ { next }
     /^[[:space:]]*<!--([^-]|-[^-])*-->[[:space:]]*$/ { next }
-    { print }
+    {
+      gsub(/\{[[:space:]]*data-ard-[^}]*\}/, "")
+      print
+    }
   ' "$1"
 }
 
