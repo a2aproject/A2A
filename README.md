@@ -34,6 +34,7 @@ Part of the <a href="https://aaif.io/"><picture><source media="(prefers-color-sc
         | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=vi">Tiếng Việt</a>
         | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=id">Bahasa Indonesia</a>
         | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=as">অসমীয়া</a>
+        | <a href="README.el.md" lang="el">Ελληνικά</a>
       </div>
     </div>
   </details>
