@@ -85,14 +85,31 @@ Entries are skipped with a warning if they cannot be cloned, unless
 `required: true`. Pull request builds clone anonymously, so private repos are
 only mounted when publishing.
 
-To preview a mounted repo locally:
+`--local NAME=PATH` overrides an existing manifest entry. It does not add one.
+To preview the Go SDK from a sibling `../a2a-go` checkout without editing
+`.mkdocs/mounts.yml`, run this from the A2A repository root. The script
+replaces all previously generated mounts and their navigation.
 
 ```bash
-python scripts/mount_docs.py --local a2a-go=../a2a-go/docs
-mkdocs serve
+(
+  set -e
+  manifest=$(mktemp)
+  trap 'rm -f "$manifest"' EXIT
+  cat >"$manifest" <<'YAML'
+mounts:
+  - name: a2a-go
+    repo: a2aproject/a2a-go
+    mount_path: sdk/go
+    nav_title: Go SDK
+    required: true
+YAML
+  python scripts/mount_docs.py --manifest "$manifest" --local a2a-go=../a2a-go/docs
+  mkdocs serve
+)
 ```
 
-Run `python scripts/mount_docs.py --clean` to remove mounted docs again.
+After stopping the preview, run `python scripts/mount_docs.py --clean` to
+remove the generated mounts and navigation.
 
 ## One-time migration from `gh-pages`
 

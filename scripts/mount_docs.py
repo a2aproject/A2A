@@ -7,7 +7,7 @@ Reads `.mkdocs/mounts.yml`, shallow-clones each repo, copies its docs into
 
 Usage:
     scripts/mount_docs.py                       # mount everything in the manifest
-    scripts/mount_docs.py --local a2a-go=../a2a-go/docs   # use a local checkout
+    scripts/mount_docs.py --local NAME=PATH     # see docs/README.md for setup
     scripts/mount_docs.py --clean               # remove mounted docs only
 
 Environment:
