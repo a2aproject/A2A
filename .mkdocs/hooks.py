@@ -37,16 +37,32 @@ def _merge_mounted_nav(config) -> None:
     if not nav_file.is_file():
         return
     nav = config["nav"] or []
+    snippet_bases = []
     for mount in json.loads(nav_file.read_text(encoding="utf-8")):
-        section = mount["section"]
         entry = {mount["title"]: mount["nav"]}
-        for item in nav:
-            if isinstance(item, dict) and section in item:
-                item[section].append(entry)
-                break
-        else:
-            nav.append({section: [entry]})
+        # `section` may be a "/"-separated path, e.g. "Resources/SDKs".
+        container = nav
+        for name in mount["section"].split("/"):
+            for item in container:
+                if isinstance(item, dict) and isinstance(item.get(name), list):
+                    container = item[name]
+                    break
+            else:
+                new: list = []
+                container.append({name: new})
+                container = new
+        container.append(entry)
+        if mount.get("snippet_base"):
+            snippet_bases.append(mount["snippet_base"])
     config["nav"] = nav
+
+    # Pages may include code with `--8<--` from files outside the docs dir that
+    # the mount copied (`extra_paths`). Search those directories too.
+    if snippet_bases:
+        conf = config["mdx_configs"].setdefault("pymdownx.snippets", {})
+        base = conf.get("base_path", ".")
+        base = [base] if isinstance(base, str) else list(base)
+        conf["base_path"] = base + [b for b in snippet_bases if b not in base]
 
 
 def on_config(config):

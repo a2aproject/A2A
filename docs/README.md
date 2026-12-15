@@ -41,7 +41,12 @@ Versions are managed by [mike](https://github.com/jimporter/mike). Built
 versions are stored on the `docs-archive` branch, which is only a store and is
 not served. Every run adds its version there, assembles the full site from the
 branch, adds the root files (`scripts/assemble_site.sh`) and uploads it as the
-Pages artifact. `latest` always points at the newest stable release.
+Pages artifact. `latest` points at the newest stable release: publishing a
+stable release moves it, while `dev` builds and prereleases never do.
+
+> [!NOTE]
+> Right now `latest` is deliberately on `dev`, so the site shows the unreleased
+> docs. The next stable release moves it to that release.
 
 Files published at the site root, outside any version:
 
@@ -59,7 +64,13 @@ Other repositories can publish their docs as part of this site.
    `nav_title`). See the comments in that file for all fields.
 2. Put Markdown in the mounted repo's `docs/` directory. Optionally add
    `docs/.mount.yml` with a `nav:` list (paths relative to `docs/`) to control
-   the navigation; otherwise it is generated from the directory layout.
+   the navigation; otherwise it is generated from the directory layout. A `nav:`
+   key in the manifest entry takes precedence. `nav_section` can be nested, for
+   example `Resources/SDKs`.
+   If pages include code from outside `docs/` with `--8<-- "path:section"`,
+   list those files or directories in `extra_paths`. They are copied to
+   `.mkdocs/mounted-src/<name>/` (ignored by git) and added to the snippet
+   search path.
 3. To republish when the mounted repo's docs change, call the reusable workflow
    from that repo:
 
