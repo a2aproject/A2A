@@ -1,5 +1,5 @@
 #!/bin/bash
-set -e
+set -eo pipefail
 
 # This script concatenates all documentation and specification files
 # into a single file for LLM consumption.
@@ -80,7 +80,11 @@ append_file() {
     {
       echo "<file path=\"${display_path}\">"
       if [[ "$file_path" == *.md ]]; then
-        strip_layout_markup "$file_path"
+        if grep -qE '^[[:space:]]*\{\{[[:space:]]*proto_' "$file_path"; then
+          strip_layout_markup "$file_path" | .doc-venv/bin/python .mkdocs/render_llms_tables.py
+        else
+          strip_layout_markup "$file_path"
+        fi
       else
         cat "$file_path"
       fi
