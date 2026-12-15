@@ -702,7 +702,7 @@ message ListTasksRequest {
 
 // Result object for `ListTasks` method containing an array of tasks and pagination information.
 message ListTasksResponse {
-  // Array of tasks matching the specified criteria.
+  // Tasks on this page that match the specified criteria. This list may be empty.
   repeated Task tasks = 1 [(google.api.field_behavior) = REQUIRED];
   // A token to retrieve the next page of results, or empty if there are no more results in the list.
   string next_page_token = 2 [(google.api.field_behavior) = REQUIRED];

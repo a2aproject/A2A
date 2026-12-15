@@ -220,6 +220,8 @@ When `includeArtifacts` is false (the default), the artifacts field MUST be omit
 
 {{ proto_to_table("ListTasksResponse") }}
 
+When no tasks match the filters, the server returns an empty page. For an empty page, JSON responses **MUST** include `"tasks": []`. In Protocol Buffers, the repeated `tasks` field has zero elements.
+
 Note on `nextPageToken`: The `nextPageToken` field MUST always be present in the response. When there are no more results to retrieve (i.e., this is the final page), the field MUST be set to an empty string (""). Clients should check for an empty string to determine if more pages are available.
 
 **Errors:**
@@ -1237,7 +1239,7 @@ The Protocol Buffer definition in `specification/a2a.proto` uses [`google.api.fi
 
 **Required Fields:**
 
-Fields marked with `[(google.api.field_behavior) = REQUIRED]` indicate that the field **MUST** be present and set in valid messages. Implementations **SHOULD** validate these requirements and reject messages with missing required fields. Arrays marked as required **MUST** contain at least one element.
+Fields marked with `[(google.api.field_behavior) = REQUIRED]` indicate that the field **MUST** be present and set in valid messages. Implementations **SHOULD** validate these requirements and reject messages with missing required fields. Arrays marked as required **MUST** contain at least one element, except for [`ListTasksResponse.tasks`](#314-list-tasks), which **MAY** be empty.
 
 **Optional Field Presence:**
 
