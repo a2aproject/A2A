@@ -8,36 +8,33 @@ Part of the <a href="https://aaif.io/"><picture><source media="(prefers-color-sc
   <img src="https://www.gstatic.com/_/boq-sdlc-agents-ui/_/r/Mvosg4klCA4.svg" alt="Ask Code Wiki" height="20">
 </a>
 
-<div style="text-align: left;">
-  <details>
-    <summary>🌐 Language</summary>
-    <div>
-      <div style="text-align: center;">
-        <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=en">English</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=zh-CN">简体中文</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=zh-TW">繁體中文</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=ja">日本語</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=ko">한국어</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=hi">हिन्दी</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=th">ไทย</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=fr">Français</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=de">Deutsch</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=es">Español</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=it">Italiano</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=ru">Русский</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=pt">Português</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=nl">Nederlands</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=pl">Polski</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=ar">العربية</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=fa">فارسی</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=tr">Türkçe</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=vi">Tiếng Việt</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=id">Bahasa Indonesia</a>
-        | <a href="https://openaitx.github.io/view.html?user=a2aproject&project=A2A&lang=as">অসমীয়া</a>
-      </div>
-    </div>
-  </details>
-</div>
+<details>
+  <summary>🌐 Language</summary>
+  <p><a href="README.md" lang="en">English</a> (original)</p>
+  <p>Machine translations of the README on <code>main</code> by Google Translate. If a link fails, use your browser to translate this page.</p>
+  <p>
+    <a href="https://translate.google.com/translate?sl=en&amp;tl=zh-CN&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="zh-CN">简体中文</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=zh-TW&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="zh-TW">繁體中文</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=ja&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="ja">日本語</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=ko&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="ko">한국어</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=hi&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="hi">हिन्दी</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=th&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="th">ไทย</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=fr&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="fr">Français</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=de&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="de">Deutsch</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=es&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="es">Español</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=it&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="it">Italiano</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=ru&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="ru">Русский</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=pt&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="pt">Português</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=nl&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="nl">Nederlands</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=pl&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="pl">Polski</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=ar&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="ar">العربية</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=fa&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="fa">فارسی</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=tr&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="tr">Türkçe</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=vi&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="vi">Tiếng Việt</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=id&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="id">Bahasa Indonesia</a>
+    | <a href="https://translate.google.com/translate?sl=en&amp;tl=as&amp;u=https://github.com/a2aproject/A2A/blob/main/README.md" lang="as">অসমীয়া</a>
+  </p>
+</details>
 
 <!-- markdownlint-disable MD041 -->
 <div style="text-align: center;">
