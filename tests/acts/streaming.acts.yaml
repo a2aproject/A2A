@@ -1109,3 +1109,39 @@ suites:
               final_event:
                 status:
                   state: TASK_STATE_COMPLETED
+
+      - id: STREAM-ART-002
+        name: "Every streamed artifact update includes task and context IDs"
+        description: >
+          Streams a task that produces an artifact. Require at least one artifact
+          update, then verify both IDs are non-empty on every artifact update.
+          Other kinds of stream events are not subject to this check.
+        spec_ref: "docs/specification.md#321-sendmessagerequest"
+        level: must
+        min_spec_version: "1.1"
+        tags: [streaming, artifacts]
+        requires_behaviors: [tck-stream-basic]
+        preconditions:
+          capabilities:
+            streaming: true
+        steps:
+          - id: stream
+            operation: send_streaming_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-stream-basic artifact update IDs"
+            expect_stream:
+              events:
+                - description: "At least one artifact update is present"
+                  match: any_position
+                  artifact_update:
+                    artifact:
+                      artifactId: {type: string}
+              each_event:
+                any_of:
+                  - artifact_update: {absent: true}
+                  - artifact_update:
+                      taskId: {matches: ".+"}
+                      contextId: {matches: ".+"}
