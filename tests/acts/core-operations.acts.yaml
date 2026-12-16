@@ -440,10 +440,12 @@ suites:
           Creates task A, which waits for input, then task B in the same context, which
           completes, then answers A so that it completes last. A2A 1.0 requires ListTasks to
           sort tasks by the time of their last update in descending order, so listing the
-          context must return A before B. The test applies only to A2A 1.0: A2A 1.1 orders by
-          creation time instead, which CORE-LIST-005 checks. The steps wait a little over a
-          second between changes, so that a server that keeps timestamps to the second can
-          still tell them apart.
+          context must return A before B. A server may return fewer tasks than the page size,
+          so the test asks for one task per page and checks the order across the first two
+          pages, following nextPageToken. It expects each of those pages to hold a task. The
+          test applies only to A2A 1.0: A2A 1.1 orders by creation time instead, which
+          CORE-LIST-005 checks. The steps wait a little over a second between changes, so that
+          a server that keeps timestamps to the second can still tell them apart.
         spec_ref: "docs/specification.md#314-list-tasks"
         level: must
         max_spec_version: "1.0"
@@ -502,18 +504,39 @@ suites:
                   id: "{{task-a.taskId}}"
                   status:
                     state: TASK_STATE_COMPLETED
-          - id: list
+          - id: first-page
+            description: "The task updated last comes first"
             operation: list_tasks
             params:
               contextId: "{{task-a.contextId}}"
+              pageSize: 1
             expect:
               status: 200
               body:
                 tasks:
                   type: array
-                  count: 2
+                  count: 1
                   items:
                     - id: "{{task-a.taskId}}"
+                nextPageToken:
+                  type: string
+                  not: ""
+            capture:
+              pageToken: nextPageToken
+          - id: second-page
+            description: "The other task follows on the next page"
+            operation: list_tasks
+            params:
+              contextId: "{{task-a.contextId}}"
+              pageSize: 1
+              pageToken: "{{first-page.pageToken}}"
+            expect:
+              status: 200
+              body:
+                tasks:
+                  type: array
+                  count: 1
+                  items:
                     - id: "{{task-b.taskId}}"
 
       - id: CORE-LIST-005
@@ -522,8 +545,10 @@ suites:
           Creates task A, which waits for input, then task B in the same context, which
           completes, then answers A so that A is the task updated last. A2A 1.1 asks servers to
           sort tasks by createdAt in descending order, so listing the context should return B
-          before A, although A was updated later. A server may choose another order, such as
-          updatedAt, so the level is should. The steps wait a little over a second between
+          before A, although A was updated later. A server may return fewer tasks than the page
+          size, so the test asks for one task per page and checks the order across the first
+          two pages, following nextPageToken. It expects each of those pages to hold a task. A
+          server may choose another order, such as updatedAt, so the level is should. The steps wait a little over a second between
           changes, so that a server that keeps timestamps to the second can still tell them
           apart.
         spec_ref: "docs/specification.md#314-list-tasks"
@@ -584,18 +609,39 @@ suites:
                   id: "{{task-a.taskId}}"
                   status:
                     state: TASK_STATE_COMPLETED
-          - id: list
+          - id: first-page
+            description: "The task created last comes first"
             operation: list_tasks
             params:
               contextId: "{{task-a.contextId}}"
+              pageSize: 1
             expect:
               status: 200
               body:
                 tasks:
                   type: array
-                  count: 2
+                  count: 1
                   items:
                     - id: "{{task-b.taskId}}"
+                nextPageToken:
+                  type: string
+                  not: ""
+            capture:
+              pageToken: nextPageToken
+          - id: second-page
+            description: "The other task follows on the next page"
+            operation: list_tasks
+            params:
+              contextId: "{{task-a.contextId}}"
+              pageSize: 1
+              pageToken: "{{first-page.pageToken}}"
+            expect:
+              status: 200
+              body:
+                tasks:
+                  type: array
+                  count: 1
+                  items:
                     - id: "{{task-a.taskId}}"
 
       - id: CORE-LIST-006

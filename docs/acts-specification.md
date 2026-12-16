@@ -457,7 +457,7 @@ request-params = {
 
   ; For list_tasks:
   ? contextId: text,
-  ? cursor: text,
+  ? pageToken: text,
   ? pageSize: int,
 
   ; For push config operations. The request message is a TaskPushNotificationConfig,
@@ -2619,7 +2619,7 @@ request-params = {
   ? view: text,
   ? lastSeenGeneration: int / text,
   ? contextId: text,
-  ? cursor: text,
+  ? pageToken: text,
   ? pageSize: int,
   ? taskId: text,
   ? url: text,
