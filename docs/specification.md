@@ -3117,9 +3117,13 @@ When implementing push notifications, both agents (as webhook callers) and clien
 - Agents **SHOULD** implement retry logic with exponential backoff for failed deliveries
 - Agents **MAY** stop attempting delivery after a configured number of consecutive failures
 - Agents **SHOULD** validate webhook URLs to prevent SSRF (Server-Side Request Forgery) attacks:
-    - Reject private IP ranges (127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16)
-    - Reject localhost and link-local addresses
+    - Reject private IP ranges (127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, fc00::/7)
+    - Reject unspecified, localhost and link-local addresses (0.0.0.0/8, ::, ::1, 169.254.0.0/16, fe80::/10), including IPv4-mapped IPv6 forms of all rejected IPv4 addresses (e.g., ::ffff:127.0.0.1). The link-local range includes cloud instance metadata endpoints such as 169.254.169.254
+    - Apply these checks to the IP address actually connected to, after DNS resolution, rather than only to the hostname in the URL; otherwise a hostname that resolves to an internal address (including through DNS rebinding between validation and connection) bypasses the check
+    - Not follow HTTP redirects from webhook endpoints, or apply the same checks to every redirect target
+    - Limit the size of webhook responses that are read
     - Implement URL allowlists where appropriate
+- Where the client's identity is established before the task (for example a registered OAuth client, a mutual TLS client certificate, or a pre-shared public key), agents **SHOULD** consider accepting only webhook URLs that were registered for that identity beforehand, instead of arbitrary URLs supplied with each configuration. This restricts which destinations a client can select; it does not replace the destination checks above, because a registered hostname can later resolve to a different address
 
 **Client (Webhook Receiver) Requirements:**
 
