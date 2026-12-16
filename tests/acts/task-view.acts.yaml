@@ -220,6 +220,38 @@ suites:
                   type: array
                   count_gte: 1
 
+      - id: CORE-VIEW-008
+        name: "Blocking SendMessage without taskView returns the task's artifacts"
+        description: >
+          Sends a message that completes a task with a text artifact. The configuration
+          sets returnImmediately to false but omits taskView, so the default full view
+          must include the artifact in the SendMessage response itself.
+        spec_ref: "docs/specification.md#322-sendmessageconfiguration"
+        level: should
+        min_spec_version: "1.1"
+        tags: [task-view, send-message]
+        requires_behaviors: [tck-artifact-text]
+        steps:
+          - id: send
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-artifact-text default view on SendMessage"
+              configuration:
+                returnImmediately: false
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_COMPLETED
+                  artifacts:
+                    type: array
+                    count_gte: 1
+
       - id: CORE-VIEW-005
         name: "ListTasks with TASK_VIEW_SUMMARY leaves out artifacts, history and timeline"
         description: >
