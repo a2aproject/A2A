@@ -191,8 +191,13 @@ def mount_entry(entry: dict, local: Path | None) -> dict:
     mount_conf = dest / '.mount.yml'
     nav = None
     if mount_conf.is_file():
-        conf = yaml.safe_load(mount_conf.read_text(encoding='utf-8')) or {}
-        nav = conf.get('nav')
+        try:
+            conf = yaml.safe_load(mount_conf.read_text(encoding='utf-8'))
+        except yaml.YAMLError as err:
+            raise ValueError(f'{mount_conf.name}: {err}') from err
+        if conf is not None and not isinstance(conf, dict):
+            raise ValueError(f'{mount_conf.name}: expected a YAML mapping')
+        nav = (conf or {}).get('nav')
         mount_conf.unlink()
     nav = prefix_nav(nav, prefix) if nav else auto_nav(dest, prefix)
     if not nav:
