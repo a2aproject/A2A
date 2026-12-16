@@ -52,6 +52,7 @@ The following illustrative examples live in `a2aproject/a2a-samples`. For offici
 | [Hello World or Timestamp Extension](https://github.com/a2aproject/a2a-samples/tree/main/extensions/timestamp) | A simple extension demonstrating how to augment base A2A types by adding timestamps to the `metadata` field of `Message` and `Artifact` objects (v1). |
 | [Traceability Extension](https://github.com/a2aproject/a2a-samples/tree/main/extensions/traceability) | Explore the specification and Python implementation of the Traceability Extension (v1). |
 | [Agent Gateway Protocol (AGP) Extension](https://github.com/a2aproject/a2a-samples/tree/main/extensions/agp) | A Core Protocol Layer or Routing Extension that introduces Autonomous Squads (ASq) and routes Intent payloads based on declared Capabilities, enhancing scalability (v1). |
+| [Task Progress Metadata Extension](../extensions/task-progress/v1.md) | Standard schema for structured task progress reporting via metadata, including multiple concurrent progress trackers (v1). |
 
 ## Extension Governance
 
