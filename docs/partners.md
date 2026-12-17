@@ -102,6 +102,7 @@ To join this list, open a pull request that adds your company in alphabetical or
 - [JetBrains](https://www.jetbrains.com)
 - [JFrog](https://jfrog.com)
 - [Kakao](https://www.kakaocorp.com)
+- [Kerox](https://kerox.ai)
 - [King's College London](https://www.kcl.ac.uk/informatics)
 - [KPMG](https://kpmg.com/us/en/media/news/kpmg-google-cloud-alliance-expansion-agentspace-adoption.html)
 - [Kyndryl](https://www.kyndryl.com)
