@@ -174,10 +174,13 @@ The primary operation for initiating agent interactions. Clients send a message 
 - [`ContentTypeNotSupportedError`](#332-error-handling): A Media Type provided in the request's message parts is not supported by the agent.
 - [`UnsupportedOperationError`](#332-error-handling): Messages sent to Tasks that are in a terminal state (`TASK_STATE_COMPLETED`, `TASK_STATE_FAILED`, `TASK_STATE_CANCELED`, `TASK_STATE_REJECTED`) cannot accept further messages.
 - [`TaskNotFoundError`](#332-error-handling): The task ID does not exist or is not accessible.
+- Temporary unavailability (see System Errors in [Error Handling](#332-error-handling)): The agent is not accepting input for the task at that moment. The client MAY retry.
 
 **Behavior:**
 
 The agent MAY create a new `Task` to process the provided message asynchronously or MAY return a direct `Message` response for simple interactions. The operation MUST return immediately with either task information or response message. Task processing MAY continue asynchronously after the response when a [`Task`](#411-task) is returned.
+
+On the HTTP bindings, Send Message with `returnImmediately` set to `true` is also how a client sends input to a task during a live exchange (see [Live Exchanges on HTTP Bindings](#59-live-exchanges-on-http-bindings)).
 
 #### 3.1.2. Send Streaming Message
 
@@ -459,7 +462,7 @@ Exchanges messages and artifacts with an agent over a live, bidirectional channe
 A live exchange has two logical directions: an **uplink** carrying [`StreamRequest`](#3112-send-live-message) objects from the client, and a **downlink** carrying [`StreamResponse`](#323-stream-response) objects from the agent. How those directions map onto a connection depends on the transport:
 
 - **Transports with native duplex** (for example gRPC or WebSocket): both directions share one connection for the life of the exchange.
-- **HTTP transports**: the operation is invoked as a server stream. The invoking call's response is the **downlink** and remains open. To send further input, the client makes **additional, short-lived calls to the same operation**. This is required because an HTTP request body is complete before the response begins, so a single call cannot carry later input. Each call's payload determines whether it opens a downlink or carries input to a task: a `request` that names a task is input, so a client attaches a downlink to an existing task with `subscribe`. See [Live Exchanges on HTTP Bindings](#59-live-exchanges-on-http-bindings).
+- **Transports without native duplex** (for example HTTP): the call that opens the exchange carries its first request, and its response is the **downlink** and remains open. An HTTP request body is complete before the response begins, so that call cannot carry later input. The protocol binding defines how a client sends it; the HTTP bindings use [Send Message](#311-send-message). See [Live Exchanges on HTTP Bindings](#59-live-exchanges-on-http-bindings).
 
 Each payload names the task it applies to, so `StreamRequest` carries no task identifier of its own.
 
@@ -477,7 +480,7 @@ The first request of a stream determines what the stream is attached to, and it 
 **Subsequent requests:**
 
 - Later requests apply to the task the stream is bound to. A request naming a different task **MUST** be rejected with a `StreamError`.
-- Task events are delivered on the downlink. Where a binding carries input on a separate call from the downlink, that call returns only the outcome of its own request — the current [`Task`](#411-task) state if the request was accepted, or a [`StreamError`](#424-streamerror) if it was rejected — and does not repeat task events, so a client never receives the same event twice.
+- Task events are delivered on the downlink. Where a binding carries input outside the stream, as the HTTP bindings do with [Send Message](#311-send-message), the response to that call reports only the outcome of its own request and does not repeat task events, so a client never receives the same event twice.
 - Ordering is by arrival. Each accepted client message is appended to the task [`timeline`](#328-task-timeline-semantics) and advances `generation` (see [Task Generation Semantics](#327-task-generation-semantics)).
 - `SendMessageRequest.configuration` applies only to the request it accompanies. `returnImmediately` is ignored, since the exchange is already streaming. A `taskPushNotificationConfig` supplied here is equivalent to calling [Create Push Notification Config](#317-create-push-notification-config) and is observable through [List Push Notification Configs](#319-list-push-notification-configs) rather than on the event stream.
 
@@ -485,7 +488,7 @@ The first request of a stream determines what the stream is attached to, and it 
 
 An agent MAY decline an individual client request — because it is malformed, or because the agent is not accepting input at that moment — without terminating the stream. It does so by emitting a [`StreamError`](#424-streamerror) identifying the rejected request via `referenceId`. The stream remains open and the client MAY correct and retry. Only conditions that make the channel itself unusable terminate the stream as a transport-level error.
 
-A `StreamError` is a stream-local, in-band rejection: it **MUST NOT** mutate task state, **MUST NOT** be appended to `Task.timeline`, and **MUST NOT** advance `Task.generation`. It is returned only to the caller that submitted the rejected request, and **MUST NOT** be delivered to other subscribers or to push notification webhooks. How it reaches that caller is defined by the protocol binding.
+A `StreamError` is a stream-local, in-band rejection: it **MUST NOT** mutate task state, **MUST NOT** be appended to `Task.timeline`, and **MUST NOT** advance `Task.generation`. It is returned only to the caller that submitted the rejected request, and **MUST NOT** be delivered to other subscribers or to push notification webhooks. How it reaches that caller is defined by the protocol binding. A binding that carries input outside the stream reports a rejected input as the ordinary error of the call that carried it.
 
 Because rejection is per request, an agent that accepts input while `TASK_STATE_WORKING` is not committing to accept every message; it MAY decline individual ones while continuing to work.
 
@@ -516,7 +519,7 @@ The `return_immediately` field in [`SendMessageConfiguration`](#322-sendmessagec
 
 - **Blocking (`return_immediately: false` or unset)**: The operation MUST wait until the task reaches a terminal state (`TASK_STATE_COMPLETED`, `TASK_STATE_FAILED`, `TASK_STATE_CANCELED`, `TASK_STATE_REJECTED`) or an interrupted state (`TASK_STATE_INPUT_REQUIRED`, `TASK_STATE_AUTH_REQUIRED`) before returning. The response MUST include the latest task state with all artifacts and status information. This is the default behavior.
 
-- **Non-Blocking (`return_immediately: true`)**: The operation MUST return immediately after creating the task, even if processing is still in progress. The returned task will have an in-progress state (e.g., `TASK_STATE_WORKING`, `TASK_STATE_INPUT_REQUIRED`). It is the caller's responsibility to poll for updates using [Get Task](#313-get-task), subscribe via [Subscribe to Task](#316-subscribe-to-task), or receive updates via push notifications.
+- **Non-Blocking (`return_immediately: true`)**: The operation MUST return without waiting for processing: immediately after creating the task, or, when the request names an existing task, as soon as the server has accepted and applied the request or rejected it. An accepted request that names an existing task is answered with that task as it stands after the request was applied. The returned task will have an in-progress state (e.g., `TASK_STATE_WORKING`, `TASK_STATE_INPUT_REQUIRED`). It is the caller's responsibility to poll for updates using [Get Task](#313-get-task), subscribe via [Subscribe to Task](#316-subscribe-to-task), or receive updates via push notifications.
 
 The `return_immediately` field has no effect:
 
@@ -1521,39 +1524,22 @@ https://example.com/bindings/websocket/v1  →  https://example.com/bindings/web
 
 ### 5.9. Live Exchanges on HTTP Bindings
 
-The JSON-RPC ([Section 9](#9-json-rpc-protocol-binding)) and HTTP+JSON/REST ([Section 11](#11-httpjsonrest-protocol-binding)) bindings carry [Send Live Message](#3112-send-live-message) as a series of HTTP calls to the same operation. Each call carries exactly one [`StreamRequest`](#3112-send-live-message), and the request's payload alone determines the call's role:
+The JSON-RPC ([Section 9](#9-json-rpc-protocol-binding)) and HTTP+JSON/REST ([Section 11](#11-httpjsonrest-protocol-binding)) bindings have no native duplex: an HTTP request is complete before its response begins, so the call that opens a live exchange cannot carry later input. These bindings split a live exchange across two operations. [Send Live Message](#3112-send-live-message) opens a downlink, and [Send Message](#311-send-message) carries input.
 
-| Payload                                      | Role of the call                                    | Response                                                    |
-| :------------------------------------------- | :-------------------------------------------------- | :---------------------------------------------------------- |
-| `subscribe`                                  | Opens a downlink attached to the task named by `id` | An event stream of `StreamResponse` objects                 |
-| `request` that does not name a task          | Opens a downlink for the task the agent creates     | An event stream of `StreamResponse` objects                 |
-| `request` that names a task                  | Uplink: carries input to that task                  | A single `StreamResponse` carrying either `task` or `error` |
-| No payload, or a payload kind not recognised | Rejected                                            | A single `StreamResponse` carrying `error`                  |
+**Opening a downlink:**
 
-A `request` names a task when its `message` has a `taskId`, or when it has no `message`, since a request with only `artifactUpdates` always targets an existing task (see [SendMessageRequest](#321-sendmessagerequest)).
+- Each call to Send Live Message carries exactly one [`StreamRequest`](#3112-send-live-message) and opens one downlink: an event stream of [`StreamResponse`](#323-stream-response) objects, in the format of [Send Streaming Message](#312-send-streaming-message). The call follows the rules for opening a stream in [Send Live Message](#3112-send-live-message): `subscribe` attaches to the task named by `id`, and `request` sends its input and then creates a task or continues the task its message names.
+- Every call is a separate exchange. It is attached to one task for its lifetime and never carries input for another call, so `subscribe` is always the first request of its call.
+- A downlink receives every event for its task, including events caused by input from any client, as defined in [Streaming Event Delivery](#352-streaming-event-delivery). It closes when the task reaches a terminal state, after a `Message` response that created no task, or when either side closes the connection. Closing a downlink does not affect the task or its other downlinks.
+- A request the server rejects, including a payload that is missing or of a kind it does not recognise, opens no downlink. The call receives the binding's ordinary error response instead of an event stream. These bindings do not use [`StreamError`](#424-streamerror).
 
-**Downlink calls:**
+**Sending input:**
 
-- A downlink follows the rules for opening a stream in [Send Live Message](#3112-send-live-message). It is attached to one task for its lifetime and receives every event for that task, including events caused by any client's uplinks, as defined in [Streaming Event Delivery](#352-streaming-event-delivery).
-- A downlink closes when the task reaches a terminal state, after a `Message` response that created no task, or when either side closes the connection. Closing a downlink does not affect the task or its other downlinks.
-- Every call that opens a downlink is independent, so `subscribe` is always the first request of its call and the rule that rejects a later `subscribe` does not arise.
-- If the agent declines the opening `request`, the server sends a `StreamResponse` carrying `error` as the only event and closes the downlink.
-
-**Uplink calls:**
-
-- An uplink applies its `request` to the task it names, as a later request does in [Send Live Message](#3112-send-live-message). It is valid whether or not a downlink is open for the task.
-- The response is a single `StreamResponse`. If the request is accepted, it carries `task`: the task after the request was applied. If the request is rejected, it carries `error`: a [`StreamError`](#424-streamerror). The response never carries task events; those are delivered on the task's downlinks.
-- A `StreamError` is returned only on the response of the call that sent the rejected request, never on any other call. Uplinks therefore need no exchange identifier, and the server does not need to know which downlink, if any, belongs to the sender.
-- Because each uplink names its own task, the rule that rejects a request naming a different task does not arise.
-- Requests on separate calls are ordered as the server accepts them. Calls in flight at the same time may be accepted in either order, so a client that needs its inputs applied in order **SHOULD** wait for each uplink's response before sending the next.
-
-**Errors that fail the whole call:**
-
-Only failures that prevent a call from being served are reported with the binding's ordinary error response: authentication failures, a body that cannot be parsed, [`UnsupportedOperationError`](#332-error-handling), [`VersionNotSupportedError`](#332-error-handling), and [`TaskNotFoundError`](#332-error-handling) for the task the call names. Any other rejection of the call's request is a `StreamError`, as it would be on a transport with native duplex.
-
-**Content negotiation:**
-
-Clients **SHOULD** send `Accept: text/event-stream` on calls that open a downlink and the binding's JSON media type on uplinks. Servers **MUST** determine a call's role from its payload as described above; the `Accept` header does not change it.
+- A client sends input to a task with [Send Message](#311-send-message), setting `configuration.returnImmediately` to `true`. The [`SendMessageRequest`](#321-sendmessagerequest) is the one it would send as `StreamRequest.request`, and it names an existing task, through its `message` or, for a request with only `artifactUpdates`, through the updates. The call is valid whether or not a downlink is open for the task, and it needs no streaming capability.
+- The server **MUST** decide whether to accept the input before it responds. An accepted request is applied as it would be on a stream, and the response is the [`Task`](#411-task) as it stands after the request was applied. A rejected request gets the ordinary error of Send Message, such as `TaskNotFoundError`, or `UnsupportedOperationError` for a task in a terminal state.
+- An agent that declines input because it is not accepting input for the task at that moment **MUST** reject it with the temporary-unavailability error described in [Error Handling](#332-error-handling) (for example HTTP `503`, gRPC `UNAVAILABLE`, JSON-RPC `-32603`).
+- The response reports only the outcome of its own request and never carries task events; those are delivered on the task's downlinks. A rejection is returned only on the call that sent the request, so these bindings need no exchange identifier.
+- Calls in flight at the same time may be accepted in either order, so a client that needs its inputs applied in order **SHOULD** wait for each response before sending the next.
 
 ## 6. Common Workflows & Examples
 
@@ -2715,7 +2701,7 @@ Retrieves an extended Agent Card.
 
 #### 9.4.9. `SendLiveMessage`
 
-Carries one request of a live exchange. The request's payload determines whether the call opens a downlink or carries input to a task (see [Live Exchanges on HTTP Bindings](#59-live-exchanges-on-http-bindings)).
+Opens a downlink for a live exchange (see [Live Exchanges on HTTP Bindings](#59-live-exchanges-on-http-bindings)). A client sends input to a task with [`SendMessage`](#941-sendmessage).
 
 **Request:**
 
@@ -2730,7 +2716,7 @@ Carries one request of a live exchange. The request's payload determines whether
 
 **Referenced Objects:** [`StreamRequest`](#3112-send-live-message)
 
-**Response to a call that opens a downlink:** HTTP 200 with `Content-Type: text/event-stream`. Each event is a JSON-RPC response carrying the `id` of the request:
+**Response:** HTTP 200 with `Content-Type: text/event-stream`. Each event is a JSON-RPC response carrying the `id` of the request:
 
 ```text
 data: {"jsonrpc": "2.0", "id": 7, "result": { /* StreamResponse object */ }}
@@ -2738,24 +2724,9 @@ data: {"jsonrpc": "2.0", "id": 7, "result": { /* StreamResponse object */ }}
 data: {"jsonrpc": "2.0", "id": 7, "result": { /* StreamResponse object */ }}
 ```
 
-**Response to an uplink call:** HTTP 200 with `Content-Type: application/json`, carrying a single JSON-RPC response:
+**Referenced Objects:** [`StreamResponse`](#323-stream-response)
 
-```json
-{
-  "jsonrpc": "2.0",
-  "id": 8,
-  "result": {
-    /* StreamResponse object, contains one of:
-     * "task": { Task object }         - the request was accepted
-     * "error": { StreamError object } - the request was rejected
-    */
-  }
-}
-```
-
-**Referenced Objects:** [`StreamResponse`](#323-stream-response), [`StreamError`](#424-streamerror)
-
-A `StreamError` is carried inside `result`. A JSON-RPC `error` member means the call itself failed (see [Error Handling](#95-error-handling)).
+A request the server rejects opens no stream. The call receives a single JSON-RPC error response instead (see [Error Handling](#95-error-handling)).
 
 ### 9.5. Error Handling
 
@@ -3123,7 +3094,7 @@ A2A-Extensions: https://example.com/extensions/geolocation/v1,https://standards.
 
 - `POST /message:send` - Send message
 - `POST /message:stream` - Send message with streaming (SSE response)
-- `POST /message:live` - Send live message (SSE response for calls that open a downlink, single JSON response for uplinks; see [Section 11.7](#117-streaming))
+- `POST /message:live` - Send live message (SSE response; see [Section 11.7](#117-streaming))
 
 #### 11.3.2. Task Operations
 
@@ -3356,7 +3327,7 @@ Streaming responses are simple, linearly ordered sequences: first a `Task` (or s
 
 **Live messaging:**
 
-[Send Live Message](#3112-send-live-message) uses `POST /message:live`. Each call carries one request of the exchange, and the request's payload determines whether the call opens a downlink or carries input to a task (see [Live Exchanges on HTTP Bindings](#59-live-exchanges-on-http-bindings)):
+[Send Live Message](#3112-send-live-message) uses `POST /message:live`. Each call carries one request and opens one downlink (see [Live Exchanges on HTTP Bindings](#59-live-exchanges-on-http-bindings)). A client sends input to a task with `POST /message:send`:
 
 ```http
 POST /message:live
@@ -3367,16 +3338,7 @@ Content-Type: application/a2a+json
 
 **Referenced Objects:** [`StreamRequest`](#3112-send-live-message)
 
-A call that opens a downlink receives an SSE response in the format shown above. An uplink call receives a single `StreamResponse` that carries either `task` (the request was accepted) or `error` (a [`StreamError`](#424-streamerror): the request was rejected):
-
-```http
-HTTP/1.1 200 OK
-Content-Type: application/a2a+json
-
-{ /* StreamResponse object */ }
-```
-
-A call that cannot be served receives an error response as defined in [Error Handling](#116-error-handling).
+The response is an SSE stream in the format shown above. A request the server rejects opens no stream: the call receives an error response as defined in [Error Handling](#116-error-handling).
 
 ## 12. Custom Binding Guidelines
 
