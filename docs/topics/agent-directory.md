@@ -5,7 +5,7 @@ Find Agent2Agent (A2A) agents, coding-agent skills (`SKILL.md` instruction packa
 1. **Live ARD Agent Finder:** Search this site's [ARD manifest](../ard.json){ data-ard-manifest } (curated Agent Cards and official `a2aproject` coding-agent skills) or query federated [Agentic Resource Discovery (ARD)](https://agenticresourcediscovery.org/) registries live.
 2. **Curated Directory:** Browse reachable public Agent Cards, major A2A platforms, A2A clients and bridges, and agent frameworks with A2A support.
 
-*Last verified: 2026-12-09.*
+*Last verified: 2026-12-20.*
 
 !!! info "Discoverability Only"
     Entries outside the [`a2aproject`](https://github.com/a2aproject) GitHub organization are hosted and maintained by their respective organizations or communities. Listing an entry here helps developers find working A2A implementations and does **not** imply Technical Steering Committee (TSC) endorsement, security review, or maintenance by `a2aproject`.
@@ -52,8 +52,8 @@ Find Agent2Agent (A2A) agents, coding-agent skills (`SKILL.md` instruction packa
     <button type="button" class="ard-finder-chip" data-ard-preset-registry="ora-a2a" data-ard-preset-query="">
       Ora: Live A2A Cards
     </button>
-    <button type="button" class="ard-finder-chip" data-ard-preset-registry="hf-discover" data-ard-preset-query="a2a agent">
-      HF Discover: a2a agent
+    <button type="button" class="ard-finder-chip" data-ard-preset-registry="hf-discover" data-ard-preset-query="a2a">
+      HF Discover: a2a
     </button>
   </div>
 
@@ -101,13 +101,13 @@ curl -sS -X POST https://registry.desvela.dev/search \
 
 # Hugging Face Discover (or install the hf-discover CLI extension via the repo above)
 curl -sS -X POST https://huggingface-hf-discover.hf.space/search \
-  -H 'content-type: application/json' -d '{"query":{"text":"a2a agent"}}'
+  -H 'content-type: application/json' -d '{"query":{"text":"a2a"}}'
 
 # Ora Directory — A2A Agent Cards & Semantic Search
 curl -sS -G https://ora.ai/api/ard/agents \
   --data-urlencode "filter=type = 'application/a2a-agent-card+json'"
 curl -sS -X POST https://ora.ai/api/ard/search \
-  -H 'content-type: application/json' -d '{"query":{"text":"a2a agent"},"pageSize":5}'
+  -H 'content-type: application/json' -d '{"query":{"text":"a2a"},"pageSize":5}'
 ```
 
 For additional self-hosted and federated implementations (including SAP Agent Gateway, GoDaddy ANS Finder, and MCP Gateway Registry), see the [ARD Reference Implementations](https://agenticresourcediscovery.org/ref_implementations/).
@@ -126,6 +126,7 @@ This is a sample of A2A agents with publicly reachable Agent Cards, alongside ma
 | **Amazon Bedrock AgentCore** | Cloud Platform | [Private / Docs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-a2a.html) | Managed AWS runtime and gateway for A2A servers (IAM / OAuth 2.0). |
 | **Atlassian Rovo** | Enterprise & SaaS | **[Public Agent Card](https://a2a.atlassian.com/.well-known/agent.json)** (`v0.3`) | Cloud-hosted A2A gateway for Jira and Confluence workflows (OAuth 2.0 PKCE). |
 | **Box AI Agents** | Enterprise & SaaS | [Private / Docs](https://developer.box.com/guides/box-ai/ai-agents) | Exposes Box AI agents over A2A for enterprise content workflows (OAuth 2.0 / JWT). |
+| **Elastic Agent Builder** | Enterprise & SaaS | [Private / Docs](https://www.elastic.co/docs/explore-analyze/ai-features/agent-builder/a2a-server) | Exposes Elastic Agent Builder agents and Agent Cards (`/api/agent_builder/a2a/{agentId}.json`) over A2A (API key auth). |
 | **Gemini Enterprise** | Enterprise & SaaS | [Private / Docs](https://docs.cloud.google.com/gemini/enterprise/docs/register-and-manage-an-a2a-agent) | Google's enterprise AI app and agent hub with native registration and invocation of remote A2A agents (OAuth 2.0 / IAM). |
 | **Glean** | Enterprise & SaaS | [Private / Docs](https://docs.glean.com/administration/platform/a2a-server) · [Gemini Guide](https://docs.glean.com/administration/platform/mcp/host-guides/gemini-enterprise-mcp) | Exposes Glean Assistant and custom agents over A2A (`v0.3` / `v1.0`, `/.well-known/agent-card.json`), plus outbound [A2A host](https://docs.glean.com/administration/platform/a2a-host) delegation. |
 | **IBM watsonx Orchestrate & Agent Stack** | Cloud Platform | [Private / Docs](https://www.ibm.com/products/watsonx-orchestrate) · [`agentstack`](https://github.com/i-am-bee/agentstack) | Enterprise agent orchestration and open-source BeeAI Agent Stack with A2A support. |
@@ -144,9 +145,8 @@ Clients, CLIs, web inspectors, agent meshes, AI gateways, and protocol bridges f
 | :--- | :--- | :--- | :--- |
 | **[`a2a-cli`](https://github.com/a2aproject/a2a-cli)** | `a2aproject` | CLI Client | Official Go CLI for fetching Agent Cards (`a2a card get`), sending messages, streaming SSE, and managing tasks. Includes a coding-agent skill. |
 | **[`a2a-serve`](https://github.com/a2aproject/a2a-serve)** | `a2aproject` | Coding-Agent & Bot Bridge | Runs ACP coding agents (Claude Code, OpenCode, Copilot CLI, Antigravity CLI) in sandboxes and bridges messengers (Telegram, Discord, email) and webhook-woken personal bots (Dots, Grokbot, Muse) over A2A, Tailscale, Agent Mesh, or SLIM. |
-| **[AgentBridge](https://github.com/a2aproject/agentbridge)** | `a2aproject` | Interconnect CLI & Runtime | Rust CLI wrapping terminal coding agents (Claude Code, Copilot, Codex, Cursor Agent, Goose, OpenCode) as DID-signed A2A peers. |
+| **[AgentBridge](https://github.com/a2aproject/agentbridge)** | `a2aproject` | Interconnect CLI & Runtime | Rust CLI wrapping terminal coding agents (Claude Code, Copilot, Codex, Cursor Agent, Goose, OpenCode) as DID-signed A2A peers. Includes a coding-agent skill. |
 | **[A2A Inspector](https://github.com/a2aproject/a2a-inspector)** | `a2aproject` | Web Validation UI | Official browser debugger for inspecting Agent Cards, validating compliance, and viewing live JSON-RPC and SSE traffic. |
-| **[A2A Gateway](https://github.com/a2aproject/a2a-gateway)** | `a2aproject` | Channel Gateway | Official gateway connecting A2A agents to external communication channels. |
 | **[A2A TCK](https://github.com/a2aproject/a2a-tck)** | `a2aproject` | Conformance Client | Official Technology Compatibility Kit for automated protocol compliance testing. |
 | **[Agent Mesh](https://github.com/google/agentmesh)** | Google | Agent Mesh & Relay | Private peer-to-peer libp2p mesh for AI agents (`type: a2a`) that rewrites Agent Card URLs across NAT/relays and pairs with `a2a-serve`. [A2A Chat Example](https://github.com/google/agentmesh/tree/main/development/examples/chat-a2a) |
 | **[`agentgateway`](https://agentgateway.dev/docs/standalone/latest/documentation/agent/a2a/)** | Linux Foundation | AI & Agent Gateway | Open-source Rust AI data plane with native A2A, MCP, and LLM routing, security policies, and telemetry; pairs with [kagent](https://kagent.dev/) in Kubernetes. [Homepage](https://agentgateway.dev/) |
@@ -187,6 +187,8 @@ Agent and application frameworks with verified A2A documentation, official exten
 | **[LangGraph](https://docs.langchain.com/langsmith/server-a2a)** | Python, TypeScript | Platform | LangGraph agents deployed on LangSmith Agent Server expose an A2A server endpoint. |
 | **[LiteLLM](https://docs.litellm.ai/docs/a2a)** | Python | Native | Unified LLM proxy and gateway with native A2A agent routing and authentication. |
 | **[LlamaIndex](https://github.com/a2aproject/a2a-samples/tree/main/samples/python/agents/llama_index_file_chat)** | Python | Sample | Data-centric agent framework demonstrated with an A2A server in `a2a-samples`. |
+| **[Locus](https://locusagents.ai/concepts/multi-agent/a2a/)** | Python | Native | Oracle Generative AI multi-agent SDK with built-in A2A server hosting, client delegation, and card generation. |
+| **[Mastra](https://mastra.ai/docs/connections/a2a)** | TypeScript | Native | Agent framework with native A2A v0.3.0 server publishing (`/.well-known/{agent}/agent-card.json`) and remote `A2AAgent` delegation. |
 | **[Microsoft Agent Framework](https://learn.microsoft.com/en-us/agent-framework/integrations/by-component/agent-services/a2a)** | .NET, Python | Native | Unified Microsoft agent SDK with native `A2AAgent` and `A2ACardResolver`. |
 | **[Noorle](https://noorle.com/docs/reference/a2a/overview)** | Multi | Native | Agent platform with built-in A2A endpoint integration. |
 | **[Pydantic AI](https://ai.pydantic.dev/a2a/)** | Python | Native | Type-safe Python agent framework with built-in A2A server support via FastA2A. |
@@ -205,5 +207,6 @@ For official language SDKs (Python, Go, Java, JavaScript/TypeScript, C#/.NET, an
 This directory is curated to highlight representative, working A2A implementations rather than serve as an open submission list.
 
 - **Nominate an agent, client, or framework:** Start a thread in [A2A GitHub Discussions](https://github.com/a2aproject/A2A/discussions) with your public Agent Card URL (validated with [A2A Inspector](https://github.com/a2aproject/a2a-inspector) or `a2a card get`) or official A2A integration documentation. Maintainers review nominations periodically for inclusion in this page and [`ard.json`](../ard.json).
+- **Add a company to the Partners list:** Commercial offerings seeking a listing on [A2A Partners](../partners.md) should follow the [Partner PR Guide](https://github.com/a2aproject/A2A/blob/main/PARTNER_GUIDE.md).
 - **Publish for open discovery:** Any service can make its agent eligible for discovery by ARD registries and crawlers without waiting for manual curation by hosting `/.well-known/agent-card.json` and an [ARD manifest](https://agenticresourcediscovery.org/) (`/.well-known/ard.json`) on its own domain.
 - **Maintenance:** Entries with unreachable Agent Cards, broken documentation links, or archived repositories may be removed during periodic reviews.

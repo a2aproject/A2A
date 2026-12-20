@@ -67,6 +67,7 @@ These agentic frameworks have built-in A2A integration, making it easy to get st
 - [LangGraph](https://docs.langchain.com/langsmith/server-a2a)
 - [LiteLLM](https://docs.litellm.ai/docs/a2a)
 - [Locus](https://locusagents.ai/concepts/multi-agent/a2a/)
+- [Mastra](https://mastra.ai/docs/connections/a2a)
 - [Microsoft Agent Framework](https://learn.microsoft.com/en-us/agent-framework/integrations/by-component/agent-services/a2a)
 - [Noorle](https://noorle.com/docs/reference/a2a/overview)
 - [Pydantic AI](https://ai.pydantic.dev/a2a/)

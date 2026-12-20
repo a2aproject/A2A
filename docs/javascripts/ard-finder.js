@@ -17,6 +17,7 @@
 (function () {
   const MAX_RESULTS = 20;
   const MAX_ORA_A2A_RESULTS = 50;
+  const DEFAULT_SEARCH_QUERY = "a2a";
   const MAX_NAME_LEN = 120;
   const MAX_TYPE_LEN = 80;
   const MAX_DESC_LEN = 220;
@@ -261,6 +262,7 @@
     const filtered = typeEntries.filter((entry) => matchesNeedle(entry, needle));
 
     return {
+      totalMatches: filtered.length,
       totalReturned: typeEntries.length,
       effectiveQuery: "",
       filteredWithinSource: Boolean(needle),
@@ -289,6 +291,9 @@
             entryType === "application/a2a-agent-card+json"
               ? firstSafeHttpUrl([entry.url])
               : "",
+          publisherUrl: firstSafeHttpUrl([
+            entry.metadata && entry.metadata.publisherUrl,
+          ]),
           type: entryType,
           badge,
         };
@@ -314,9 +319,17 @@
     const items = onlyObjects(data.items);
     const needle = filterQuery.trim().toLowerCase();
     const filtered = items.filter((item) => matchesNeedle(item, needle));
+    const sourceTotal =
+      typeof data.total === "number" &&
+      Number.isInteger(data.total) &&
+      data.total > items.length
+        ? data.total
+        : 0;
 
     return {
+      totalMatches: filtered.length,
       totalReturned: items.length,
+      sourceTotal,
       effectiveQuery: "",
       filteredWithinSource: Boolean(needle),
       items: filtered.slice(0, MAX_ORA_A2A_RESULTS).map((item) => {
@@ -340,6 +353,9 @@
           ),
           displayUrl: safeUrl,
           cardUrl: isCard ? safeUrl : "",
+          publisherUrl: firstSafeHttpUrl([
+            item.metadata && item.metadata.publisherUrl,
+          ]),
           type: entryType,
           badge,
         };
@@ -356,7 +372,7 @@
     signal,
   ) {
     const trimmed = query.trim();
-    const q = trimmed || "a2a agent";
+    const q = trimmed || DEFAULT_SEARCH_QUERY;
     const payload = includePageSize
       ? { query: { text: q }, pageSize: MAX_RESULTS }
       : { query: { text: q } };
@@ -377,6 +393,7 @@
     }
     const results = onlyObjects(data.results);
     return {
+      totalMatches: results.length,
       totalReturned: results.length,
       effectiveQuery: trimmed ? "" : q,
       items: results.slice(0, MAX_RESULTS).map((item) => ({
@@ -390,6 +407,9 @@
           item.type === "application/a2a-agent-card+json"
             ? firstSafeHttpUrl([item.url])
             : "",
+        publisherUrl: firstSafeHttpUrl([
+          item.metadata && item.metadata.publisherUrl,
+        ]),
         type: firstString([item.type], "ard-resource"),
         badge: formatScoreBadge(item.score, fallbackBadge),
       })),
@@ -404,6 +424,148 @@
       meta && meta.appUrl,
       item.url,
     ]);
+  }
+
+  function createCopyButton(cliCmd, safeName, setCopyStatus, restoreCopyStatus) {
+    const copyButton = createEl(
+      "button",
+      "ard-result-card-copy",
+      "Copy a2a card get",
+    );
+    copyButton.type = "button";
+    copyButton.title = cliCmd;
+    const defaultCopyAria = "Copy a2a card get command for " + safeName;
+    copyButton.setAttribute("aria-label", defaultCopyAria);
+    let resetTimer = null;
+
+    const scheduleReset = (delayMs, restoreStatus, token) => {
+      if (resetTimer !== null) {
+        window.clearTimeout(resetTimer);
+      }
+      resetTimer = window.setTimeout(() => {
+        resetTimer = null;
+        if (!copyButton.isConnected) {
+          return;
+        }
+        copyButton.textContent = "Copy a2a card get";
+        copyButton.setAttribute("aria-label", defaultCopyAria);
+        if (restoreStatus) {
+          restoreCopyStatus(token);
+        }
+      }, delayMs);
+    };
+
+    const showFeedback = (label, ariaLabel, visualMsg, liveMsg, delayMs, restore) => {
+      copyButton.textContent = label;
+      copyButton.setAttribute("aria-label", ariaLabel);
+      const token = setCopyStatus(visualMsg, liveMsg);
+      scheduleReset(delayMs, restore, token);
+    };
+
+    copyButton.addEventListener("click", () => {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) {
+        showFeedback(
+          "Unavailable",
+          "Clipboard unavailable for " + safeName,
+          "Clipboard unavailable. Command: " + cliCmd,
+          "Clipboard unavailable.",
+          2200,
+          false,
+        );
+        return;
+      }
+      navigator.clipboard
+        .writeText(cliCmd)
+        .then(() => {
+          if (!copyButton.isConnected) {
+            return;
+          }
+          showFeedback(
+            "Copied!",
+            "Copied! Command for " + safeName,
+            "Copied command for " + safeName + " to clipboard.",
+            "Copied CLI command for " + safeName + ".",
+            1600,
+            true,
+          );
+        })
+        .catch(() => {
+          if (!copyButton.isConnected) {
+            return;
+          }
+          showFeedback(
+            "Copy failed",
+            "Copy failed for " + safeName,
+            "Clipboard access denied. Command: " + cliCmd,
+            "Clipboard access denied.",
+            2200,
+            false,
+          );
+        });
+    });
+
+    return copyButton;
+  }
+
+  function buildResultCard(item, setCopyStatus, restoreCopyStatus) {
+    const card = createEl("article", "ard-result-card");
+    const safeName = truncateText(item.name, MAX_NAME_LEN) || "Unnamed Resource";
+    const safeType = truncateText(item.type, MAX_TYPE_LEN) || "ard-resource";
+
+    const header = createEl("div", "ard-result-card-header");
+    const safeDisplayUrl = parseSafeHttpUrl(item.displayUrl);
+    if (safeDisplayUrl) {
+      const titleLink = createEl("a", "ard-result-card-title", safeName);
+      titleLink.href = safeDisplayUrl;
+      titleLink.target = "_blank";
+      titleLink.rel = "noopener noreferrer";
+      titleLink.setAttribute("aria-label", safeName + " (opens in new tab)");
+      header.appendChild(titleLink);
+    } else {
+      header.appendChild(createEl("span", "ard-result-card-title", safeName));
+    }
+
+    if (item.badge) {
+      header.appendChild(
+        createEl("span", "ard-result-card-badge", item.badge),
+      );
+    }
+    card.appendChild(header);
+
+    const desc = truncateText(item.description, MAX_DESC_LEN);
+    if (desc) {
+      card.appendChild(createEl("p", "ard-result-card-desc", desc));
+    }
+
+    const meta = createEl("div", "ard-result-card-meta");
+    meta.appendChild(createEl("code", "ard-result-card-type", safeType));
+
+    const actions = createEl("div", "ard-result-card-actions");
+    const safePublisherUrl = parseSafeHttpUrl(item.publisherUrl);
+    if (safePublisherUrl) {
+      const publisherLink = createEl("a", "ard-result-card-link", "Publisher");
+      publisherLink.href = safePublisherUrl;
+      publisherLink.target = "_blank";
+      publisherLink.rel = "noopener noreferrer";
+      publisherLink.setAttribute(
+        "aria-label",
+        "Publisher website for " + safeName + " (opens in new tab)",
+      );
+      actions.appendChild(publisherLink);
+    }
+
+    const cliCmd = buildCliCommand(item.cardUrl);
+    if (cliCmd) {
+      actions.appendChild(
+        createCopyButton(cliCmd, safeName, setCopyStatus, restoreCopyStatus),
+      );
+    }
+    if (actions.children.length) {
+      meta.appendChild(actions);
+    }
+
+    card.appendChild(meta);
+    return card;
   }
 
   function renderResults(container, items, statusEl, liveEl) {
@@ -421,132 +583,28 @@
       return;
     }
 
+    const setCopyStatus = (visualMsg, liveMsg) => {
+      copyStatusSeq += 1;
+      if (statusEl) {
+        statusEl.textContent = visualMsg;
+      }
+      if (liveEl) {
+        liveEl.textContent = liveMsg || "";
+      }
+      return copyStatusSeq;
+    };
+    const restoreCopyStatus = (token) => {
+      if (statusEl && statusEl.isConnected && token === copyStatusSeq) {
+        statusEl.textContent = baseSummary;
+        if (liveEl && liveEl.isConnected) {
+          liveEl.textContent = "";
+        }
+      }
+    };
+
     const grid = createEl("div", "ard-finder-grid");
     items.forEach((item) => {
-      const card = createEl("article", "ard-result-card");
-      const safeName = truncateText(item.name, MAX_NAME_LEN) || "Unnamed Resource";
-      const safeType = truncateText(item.type, MAX_TYPE_LEN) || "ard-resource";
-
-      const header = createEl("div", "ard-result-card-header");
-      const safeDisplayUrl = parseSafeHttpUrl(item.displayUrl);
-      if (safeDisplayUrl) {
-        const titleLink = createEl("a", "ard-result-card-title", safeName);
-        titleLink.href = safeDisplayUrl;
-        titleLink.target = "_blank";
-        titleLink.rel = "noopener noreferrer";
-        titleLink.setAttribute("aria-label", safeName + " (opens in new tab)");
-        header.appendChild(titleLink);
-      } else {
-        header.appendChild(createEl("span", "ard-result-card-title", safeName));
-      }
-
-      if (item.badge) {
-        header.appendChild(
-          createEl("span", "ard-result-card-badge", item.badge),
-        );
-      }
-      card.appendChild(header);
-
-      const desc = truncateText(item.description, MAX_DESC_LEN);
-      if (desc) {
-        card.appendChild(createEl("p", "ard-result-card-desc", desc));
-      }
-
-      const meta = createEl("div", "ard-result-card-meta");
-      meta.appendChild(createEl("code", "ard-result-card-type", safeType));
-
-      const cliCmd = buildCliCommand(item.cardUrl);
-      if (cliCmd) {
-        const copyButton = createEl(
-          "button",
-          "ard-result-card-copy",
-          "Copy a2a card get",
-        );
-        copyButton.type = "button";
-        copyButton.title = cliCmd;
-        const defaultCopyAria = "Copy a2a card get command for " + safeName;
-        copyButton.setAttribute("aria-label", defaultCopyAria);
-        let resetTimer = null;
-        const scheduleReset = (delayMs, restoreStatus, token) => {
-          if (resetTimer !== null) {
-            window.clearTimeout(resetTimer);
-          }
-          resetTimer = window.setTimeout(() => {
-            resetTimer = null;
-            if (!copyButton.isConnected) {
-              return;
-            }
-            copyButton.textContent = "Copy a2a card get";
-            copyButton.setAttribute("aria-label", defaultCopyAria);
-            if (
-              restoreStatus &&
-              statusEl &&
-              statusEl.isConnected &&
-              token === copyStatusSeq
-            ) {
-              statusEl.textContent = baseSummary;
-              if (liveEl && liveEl.isConnected) {
-                liveEl.textContent = "";
-              }
-            }
-          }, delayMs);
-        };
-        const setCopyStatus = (visualMsg, liveMsg) => {
-          copyStatusSeq += 1;
-          if (statusEl) {
-            statusEl.textContent = visualMsg;
-          }
-          if (liveEl) {
-            liveEl.textContent = liveMsg || "";
-          }
-          return copyStatusSeq;
-        };
-        copyButton.addEventListener("click", () => {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard
-              .writeText(cliCmd)
-              .then(() => {
-                if (!copyButton.isConnected) {
-                  return;
-                }
-                copyButton.textContent = "Copied!";
-                copyButton.setAttribute(
-                  "aria-label",
-                  "Copied! Command for " + safeName,
-                );
-                const token = setCopyStatus(
-                  "Copied command for " + safeName + " to clipboard.",
-                  "Copied CLI command for " + safeName + ".",
-                );
-                scheduleReset(1600, true, token);
-              })
-              .catch(() => {
-                if (!copyButton.isConnected) {
-                  return;
-                }
-                copyButton.textContent = "Copy failed";
-                copyButton.setAttribute(
-                  "aria-label",
-                  "Copy failed for " + safeName,
-                );
-                const token = setCopyStatus(
-                  "Clipboard access denied. Command: " + cliCmd,
-                  "Clipboard access denied.",
-                );
-                scheduleReset(2200, false, token);
-              });
-          } else {
-            setCopyStatus(
-              "Clipboard unavailable. Command: " + cliCmd,
-              "Clipboard unavailable.",
-            );
-          }
-        });
-        meta.appendChild(copyButton);
-      }
-
-      card.appendChild(meta);
-      grid.appendChild(card);
+      grid.appendChild(buildResultCard(item, setCopyStatus, restoreCopyStatus));
     });
 
     container.appendChild(grid);
@@ -641,6 +699,51 @@
   });
   const REGISTRY_IDS = Object.freeze(Object.keys(REGISTRY_HANDLERS));
 
+  function isCuratedRegistry(registryId) {
+    return (
+      typeof registryId === "string" &&
+      (registryId === "a2a-curated" || registryId.startsWith("a2a-curated-"))
+    );
+  }
+
+  function formatSearchSummary(payload) {
+    const shown = payload.items.length;
+    const totalMatches =
+      typeof payload.totalMatches === "number" ? payload.totalMatches : shown;
+    const countPhrase =
+      totalMatches > shown
+        ? "Showing " +
+          shown +
+          " of " +
+          totalMatches +
+          (payload.filteredWithinSource ? " matching result(s)" : " result(s)")
+        : "Showing " + shown + " result(s)";
+    const queryNote = payload.effectiveQuery
+      ? ' for default query "' + payload.effectiveQuery + '"'
+      : "";
+    const hasSourceTotal =
+      typeof payload.sourceTotal === "number" &&
+      payload.sourceTotal > payload.totalReturned;
+    const sourceSpan = hasSourceTotal
+      ? "first " + payload.totalReturned + " of " + payload.sourceTotal
+      : String(payload.totalReturned);
+
+    let sourceNote =
+      " (from " +
+      (hasSourceTotal ? sourceSpan : payload.totalReturned) +
+      " returned by source).";
+    if (payload.filteredWithinSource) {
+      sourceNote = payload.completeSource
+        ? " (filtered from " + payload.totalReturned + " entries in catalog)."
+        : " (filtered within " +
+          (hasSourceTotal
+            ? sourceSpan + " in source"
+            : "first " + payload.totalReturned + " returned by source") +
+          ").";
+    }
+    return countPhrase + queryNote + sourceNote;
+  }
+
   function initArdFinder() {
     cleanupDetachedControllers();
     const roots = document.querySelectorAll(
@@ -719,23 +822,7 @@
           if (seq !== requestSeq || !root.isConnected) {
             return;
           }
-          const queryNote = payload.effectiveQuery
-            ? ' for default query "' + payload.effectiveQuery + '"'
-            : "";
-          let sourceNote = " (from " + payload.totalReturned + " returned by source).";
-          if (payload.filteredWithinSource) {
-            sourceNote = payload.completeSource
-              ? " (filtered from " + payload.totalReturned + " entries in catalog)."
-              : " (filtered within first " +
-                payload.totalReturned +
-                " returned by source).";
-          }
-          const summary =
-            "Showing " +
-            payload.items.length +
-            " result(s)" +
-            queryNote +
-            sourceNote;
+          const summary = formatSearchSummary(payload);
           setStatus(summary, announceLive);
           renderResults(resultsEl, payload.items, statusEl, liveEl);
         } catch (err) {
@@ -765,6 +852,12 @@
       form.addEventListener("submit", (event) => {
         event.preventDefault();
         runSearch({ announce: true });
+      });
+
+      registrySelect.addEventListener("change", () => {
+        if (isCuratedRegistry(registrySelect.value)) {
+          runSearch({ announce: true });
+        }
       });
 
       presetButtons.forEach((button) => {
@@ -812,6 +905,8 @@
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
       REGISTRY_IDS,
+      isCuratedRegistry,
+      formatSearchSummary,
       parseSafeHttpUrl,
       buildCliCommand,
       truncateText,

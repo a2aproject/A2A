@@ -24,6 +24,8 @@ import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
 const {
   REGISTRY_IDS,
+  isCuratedRegistry,
+  formatSearchSummary,
   parseSafeHttpUrl,
   buildCliCommand,
   truncateText,
@@ -383,6 +385,7 @@ test("fetchLocalArdCatalog filters by type and fails closed when entries is miss
     assert.equal(cardsOnly.items.length, 1);
     assert.equal(cardsOnly.items[0].name, "Echo Card");
     assert.equal(cardsOnly.items[0].badge, "Curated Agent Card");
+    assert.equal(cardsOnly.items[0].publisherUrl, "https://example.org/");
 
     const skillsOnly = await fetchLocalArdCatalog(
       ["https://a2a-protocol.org/ok-catalog.json"],
@@ -392,6 +395,7 @@ test("fetchLocalArdCatalog filters by type and fails closed when entries is miss
     );
     assert.equal(skillsOnly.totalReturned, 1);
     assert.equal(skillsOnly.items[0].badge, "Official Coding Skill");
+    assert.equal(skillsOnly.items[0].publisherUrl, "");
   } finally {
     globalThis.fetch = origFetch;
     globalThis.window = origWindow;
@@ -441,6 +445,7 @@ test("renderResults handles safe DOM links, identical-name copy timers, live reg
           description: "Card 1",
           displayUrl: "https://example.org/a.json",
           cardUrl: "https://example.org/a.json",
+          publisherUrl: "https://publisher.example.org",
           type: "application/a2a-agent-card+json",
           badge: "Ora: unverified",
         },
@@ -449,6 +454,7 @@ test("renderResults handles safe DOM links, identical-name copy timers, live reg
           description: "Card 2",
           displayUrl: "https://example.org/b.json",
           cardUrl: "https://example.org/b.json",
+          publisherUrl: "javascript:alert(1)",
           type: "application/a2a-agent-card+json",
           badge: "Ora: unverified",
         },
@@ -461,6 +467,11 @@ test("renderResults handles safe DOM links, identical-name copy timers, live reg
     assert.equal(links.length, 2);
     assert.equal(links[0].rel, "noopener noreferrer");
     assert.match(links[0].attrs["aria-label"], /\(opens in new tab\)$/);
+
+    const publisherLinks = findByClass(container, "ard-result-card-link");
+    assert.equal(publisherLinks.length, 1);
+    assert.equal(publisherLinks[0].href, "https://publisher.example.org/");
+    assert.equal(publisherLinks[0].rel, "noopener noreferrer");
 
     const buttons = findByClass(container, "ard-result-card-copy");
     assert.equal(buttons.length, 2);
@@ -872,9 +883,9 @@ test("resolveHfDisplayUrl prefers hubUrl > appUrl > url and all REGISTRY_IDS dis
     await flushMicrotasks();
     assert.deepEqual(liveEl.textWrites, [
       "",
-      'Showing 1 result(s) for default query "a2a agent" (from 1 returned by source).',
+      'Showing 1 result(s) for default query "a2a" (from 1 returned by source).',
       "",
-      'Showing 1 result(s) for default query "a2a agent" (from 1 returned by source).',
+      'Showing 1 result(s) for default query "a2a" (from 1 returned by source).',
     ]);
 
     const oraPost = requests.find(
@@ -886,10 +897,150 @@ test("resolveHfDisplayUrl prefers hubUrl > appUrl > url and all REGISTRY_IDS dis
     assert.ok(oraPost && oraPost.method === "POST");
     assert.equal(oraPost.referrerPolicy, "no-referrer");
     assert.deepEqual(JSON.parse(oraPost.body), {
-      query: { text: "a2a agent" },
+      query: { text: "a2a" },
       pageSize: 20,
     });
     assert.ok(hfPost && hfPost.method === "POST");
-    assert.deepEqual(JSON.parse(hfPost.body), { query: { text: "a2a agent" } });
+    assert.deepEqual(JSON.parse(hfPost.body), { query: { text: "a2a" } });
   });
+});
+
+test("formatSearchSummary, select-change local auto-filter, and missing clipboard handling work cleanly", async () => {
+  assert.equal(isCuratedRegistry("a2a-curated"), true);
+  assert.equal(isCuratedRegistry("a2a-curated-skills"), true);
+  assert.equal(isCuratedRegistry("ora-a2a"), false);
+
+  assert.equal(
+    formatSearchSummary({
+      items: new Array(20),
+      totalMatches: 25,
+      totalReturned: 30,
+      filteredWithinSource: true,
+      completeSource: true,
+    }),
+    "Showing 20 of 25 matching result(s) (filtered from 30 entries in catalog).",
+  );
+  assert.equal(
+    formatSearchSummary({
+      items: new Array(50),
+      totalMatches: 50,
+      totalReturned: 50,
+      sourceTotal: 53,
+      filteredWithinSource: false,
+    }),
+    "Showing 50 result(s) (from first 50 of 53 returned by source).",
+  );
+  assert.equal(
+    formatSearchSummary({
+      items: new Array(2),
+      totalMatches: 2,
+      totalReturned: 50,
+      sourceTotal: 53,
+      filteredWithinSource: true,
+    }),
+    "Showing 2 result(s) (filtered within first 50 of 53 in source).",
+  );
+
+  const { root, select, queryInput, statusEl, liveEl, resultsEl } =
+    createMockFinderRoot(
+      REGISTRY_IDS,
+      "https://a2a-protocol.org/change-test-ard.json",
+    );
+
+  const fetchedUrls = [];
+  const fetchImpl = async (url) => {
+    fetchedUrls.push(url);
+    return {
+      ok: true,
+      json: async () => ({
+        entries: [
+          {
+            displayName: "Agent Card One",
+            type: "application/a2a-agent-card+json",
+            url: "https://example.org/one.json",
+            metadata: { curatedListing: true, publisherUrl: "https://example.org" },
+          },
+          {
+            displayName: "Skill One",
+            type: "application/agent-skills+md",
+            url: "https://raw.githubusercontent.com/a2aproject/agentbridge/main/skills/agentbridge/SKILL.md",
+          },
+        ],
+      }),
+    };
+  };
+
+  await withFinderDomGlobals(root, fetchImpl, async () => {
+    initArdFinder();
+    await flushMicrotasks();
+    assert.equal(fetchedUrls.length, 1);
+
+    // Switching local curated select immediately filters cached manifest without extra network call
+    select.value = "a2a-curated-skills";
+    queryInput.value = "";
+    select.listeners.change();
+    await flushMicrotasks();
+    assert.equal(fetchedUrls.length, 1);
+    assert.equal(findByClass(resultsEl, "ard-result-card-title")[0].textContent, "Skill One");
+    assert.match(liveEl.textContent, /^Showing 1 result\(s\)/);
+
+    // Switching to an external registry does NOT auto-fire a remote request until submit/preset
+    const priorStatus = statusEl.textContent;
+    select.value = "ora-a2a";
+    select.listeners.change();
+    await flushMicrotasks();
+    assert.equal(fetchedUrls.length, 1);
+    assert.equal(statusEl.textContent, priorStatus);
+  });
+
+  // Missing navigator.clipboard marks button Unavailable and exposes fallback CLI command
+  const origDoc = globalThis.document;
+  const origWin = globalThis.window;
+  const origNav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  const timers = [];
+  try {
+    globalThis.document = { createElement: makeMockElement };
+    globalThis.window = {
+      setTimeout(fn) {
+        timers.push(fn);
+        return timers.length;
+      },
+      clearTimeout() {},
+    };
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: {},
+    });
+    const container = makeMockElement("div");
+    const status = makeMockElement("span");
+    const live = makeMockElement("span");
+    renderResults(
+      container,
+      [
+        {
+          name: "Agent Missing Clipboard",
+          displayUrl: "https://example.org/c.json",
+          cardUrl: "https://example.org/c.json",
+          type: "application/a2a-agent-card+json",
+          badge: "Curated Agent Card",
+        },
+      ],
+      status,
+      live,
+    );
+    const copyButton = findByClass(container, "ard-result-card-copy")[0];
+    copyButton.listeners.click();
+    assert.equal(copyButton.textContent, "Unavailable");
+    assert.match(status.textContent, /Clipboard unavailable\. Command: a2a card get/);
+    timers[0]();
+    assert.equal(copyButton.textContent, "Copy a2a card get");
+  } finally {
+    globalThis.document = origDoc;
+    globalThis.window = origWin;
+    if (origNav) {
+      Object.defineProperty(globalThis, "navigator", origNav);
+    } else {
+      delete globalThis.navigator;
+    }
+  }
 });
