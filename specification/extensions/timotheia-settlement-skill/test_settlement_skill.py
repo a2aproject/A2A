@@ -93,7 +93,7 @@ class SettlementSkillTest(unittest.TestCase):
         params['apiBase'] = 'http://example.com'
         params['skills']['summarize-report']['expiryHours'] = 721
         errors = validate.validate_params(params)
-        self.assertIn('apiBase must be an https URL', errors)
+        self.assertIn('apiBase must be an HTTPS URL', errors)
         self.assertTrue(any('expiryHours' in e for e in errors))
 
     def test_rejects_skill_missing_from_card(self) -> None:

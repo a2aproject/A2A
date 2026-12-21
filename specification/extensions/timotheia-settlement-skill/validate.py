@@ -65,7 +65,7 @@ def validate_params(params: object) -> list[str]:
     if api_base is not None and (
         not isinstance(api_base, str) or not api_base.startswith('https://')
     ):
-        errors.append('apiBase must be an https URL')
+        errors.append('apiBase must be an HTTPS URL')
     skills = params.get('skills')
     if not isinstance(skills, dict) or not skills:
         errors.append('skills must be a non-empty object')
