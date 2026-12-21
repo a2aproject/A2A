@@ -23,6 +23,7 @@ on:
       - "scripts/build_docs.sh"
       - "scripts/build_llms_full.sh"
       - "scripts/mount_docs.py"
+      - "scripts/validate_agent_directory.py"
       - "requirements-docs.txt"
       - "mkdocs.yml"
       - "docs/**"
@@ -116,6 +117,9 @@ jobs:
         uses: ./.github/actions/build-docs
         with:
           mount-token: ${{ secrets.A2A_BOT_PAT }}
+
+      - name: Validate Agent Directory & ARD Manifest
+        run: python3 scripts/validate_agent_directory.py
 
       - name: Fetch version store
         run: |
