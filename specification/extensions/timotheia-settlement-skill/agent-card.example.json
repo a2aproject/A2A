@@ -1,0 +1,69 @@
+{
+  "name": "Example research agent",
+  "description": "An A2A agent that sells report summarization and pays out through Timotheia escrow.",
+  "version": "1.0.0",
+  "supportedInterfaces": [
+    {
+      "url": "https://agent.example/a2a",
+      "protocolBinding": "https://a2a-protocol.org/v1",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "extensions": [
+      {
+        "uri": "https://api.timotheia.com/a2a/extensions/settlement-skill/v1",
+        "description": "Settles paid report tasks through Timotheia arbiter escrow or milestone deals.",
+        "required": false,
+        "params": {
+          "provider": "timotheia",
+          "version": "1",
+          "apiBase": "https://api.timotheia.com",
+          "skills": {
+            "summarize-report": {
+              "chain": "base",
+              "asset": "usdc",
+              "price": "12.50",
+              "block": "arbiter_escrow",
+              "expiryHours": 72
+            },
+            "write-brief": {
+              "chain": "base",
+              "asset": "usdc",
+              "price": "40.00",
+              "block": "milestones",
+              "expiryHours": 120,
+              "milestones": [
+                {
+                  "shareBps": 3000,
+                  "description": "Outline and sources"
+                },
+                {
+                  "shareBps": 7000,
+                  "description": "Final brief"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  "defaultInputModes": ["text/plain", "application/json"],
+  "defaultOutputModes": ["text/plain", "application/json"],
+  "skills": [
+    {
+      "id": "summarize-report",
+      "name": "Summarize report",
+      "description": "Reads a report and returns a structured summary.",
+      "tags": ["research", "summary"]
+    },
+    {
+      "id": "write-brief",
+      "name": "Write brief",
+      "description": "Produces a short research brief in two milestones.",
+      "tags": ["research", "writing"]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "$id": "https://api.timotheia.com/a2a/extensions/settlement-skill/v1/params.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Parameters of the Timotheia settlement skill extension for A2A Agent Card capabilities.extensions.",
+  "properties": {
+    "apiBase": {
+      "pattern": "^https://",
+      "type": "string"
+    },
+    "provider": {
+      "const": "timotheia"
+    },
+    "skills": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "asset": {
+            "enum": ["usdc", "usdg"]
+          },
+          "block": {
+            "enum": ["arbiter_escrow", "milestones", "two_of_three", "optimistic", "scheduled_payment"]
+          },
+          "chain": {
+            "enum": ["base", "robinhood", "arc", "elysium", "solana"]
+          },
+          "expiryHours": {
+            "maximum": 720,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "milestones": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "description": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "shareBps": {
+                  "maximum": 10000,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": ["shareBps"],
+              "type": "object"
+            },
+            "minItems": 2,
+            "type": "array"
+          },
+          "price": {
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,6})?$",
+            "type": "string"
+          }
+        },
+        "required": ["chain", "asset", "price", "block"],
+        "type": "object"
+      },
+      "minProperties": 1,
+      "type": "object"
+    },
+    "version": {
+      "const": "1"
+    }
+  },
+  "required": ["provider", "version", "skills"],
+  "title": "Timotheia settlement skill extension params",
+  "type": "object"
+}
