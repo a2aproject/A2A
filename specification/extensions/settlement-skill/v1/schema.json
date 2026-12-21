@@ -1,0 +1,164 @@
+{
+    "$defs": {
+        "agreementReference": {
+            "additionalProperties": false,
+            "properties": {
+                "settlement": {
+                    "additionalProperties": false,
+                    "properties": {
+                        "agreementId": {
+                            "minLength": 1,
+                            "type": "string"
+                        },
+                        "amount": {
+                            "pattern": "^[0-9]+(\\.[0-9]+)?$",
+                            "type": "string"
+                        },
+                        "asset": {
+                            "minLength": 1,
+                            "type": "string"
+                        },
+                        "network": {
+                            "minLength": 1,
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "agreementId",
+                        "network",
+                        "asset",
+                        "amount"
+                    ],
+                    "type": "object"
+                }
+            },
+            "required": [
+                "settlement"
+            ],
+            "type": "object"
+        },
+        "extensionParams": {
+            "additionalProperties": false,
+            "properties": {
+                "settlement": {
+                    "additionalProperties": false,
+                    "properties": {
+                        "assets": {
+                            "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                    "asset": {
+                                        "minLength": 1,
+                                        "type": "string"
+                                    },
+                                    "network": {
+                                        "minLength": 1,
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "network",
+                                    "asset"
+                                ],
+                                "type": "object"
+                            },
+                            "minItems": 1,
+                            "type": "array"
+                        },
+                        "maxExpirySeconds": {
+                            "minimum": 1,
+                            "type": "integer"
+                        },
+                        "releaseConditions": {
+                            "items": {
+                                "$ref": "#/$defs/releaseCondition"
+                            },
+                            "minItems": 1,
+                            "type": "array"
+                        },
+                        "version": {
+                            "const": "1"
+                        }
+                    },
+                    "required": [
+                        "version",
+                        "assets",
+                        "releaseConditions"
+                    ],
+                    "type": "object"
+                }
+            },
+            "required": [
+                "settlement"
+            ],
+            "type": "object"
+        },
+        "money": {
+            "additionalProperties": false,
+            "properties": {
+                "amount": {
+                    "description": "Decimal amount as a string, never a float.",
+                    "pattern": "^[0-9]+(\\.[0-9]+)?$",
+                    "type": "string"
+                },
+                "asset": {
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "network": {
+                    "minLength": 1,
+                    "type": "string"
+                }
+            },
+            "required": [
+                "amount",
+                "asset",
+                "network"
+            ],
+            "type": "object"
+        },
+        "releaseCondition": {
+            "enum": [
+                "client-attest",
+                "arbiter",
+                "delivery-proof",
+                "time-after"
+            ],
+            "type": "string"
+        },
+        "skillPricing": {
+            "additionalProperties": false,
+            "properties": {
+                "settlement": {
+                    "additionalProperties": false,
+                    "properties": {
+                        "expirySeconds": {
+                            "minimum": 1,
+                            "type": "integer"
+                        },
+                        "price": {
+                            "$ref": "#/$defs/money"
+                        },
+                        "releaseCondition": {
+                            "$ref": "#/$defs/releaseCondition"
+                        }
+                    },
+                    "required": [
+                        "price",
+                        "releaseCondition",
+                        "expirySeconds"
+                    ],
+                    "type": "object"
+                }
+            },
+            "required": [
+                "settlement"
+            ],
+            "type": "object"
+        }
+    },
+    "$id": "https://a2a-protocol.org/extensions/settlement-skill/v1/schema.json",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Metadata shapes for escrow-settled paid skills in A2A.",
+    "title": "A2A Settlement Skill Extension v1"
+}
