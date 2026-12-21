@@ -1,0 +1,162 @@
+{
+  "$id": "https://a2a-protocol.org/extensions/settlement-skill/v1/params.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "settlement": {
+      "additionalProperties": false,
+      "properties": {
+        "arbiter": {
+          "additionalProperties": false,
+          "properties": {
+            "selection": {
+              "enum": [
+                "mutual",
+                "payer",
+                "payee",
+                "provider"
+              ]
+            }
+          },
+          "required": [
+            "selection"
+          ],
+          "type": "object"
+        },
+        "chains": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "assets": {
+                "items": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array",
+                "uniqueItems": true
+              },
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "assets"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "milestones": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "shareBps": {
+                "maximum": 10000,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "shareBps"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "modes": {
+          "items": {
+            "enum": [
+              "arbiter",
+              "milestone",
+              "two-of-three"
+            ]
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "price": {
+          "additionalProperties": false,
+          "properties": {
+            "amount": {
+              "pattern": "^[0-9]+(\\.[0-9]+)?$",
+              "type": "string"
+            },
+            "asset": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "amount",
+            "asset"
+          ],
+          "type": "object"
+        },
+        "proof": {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "uriTemplate": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "uriTemplate"
+          ],
+          "type": "object"
+        },
+        "quorum": {
+          "additionalProperties": false,
+          "properties": {
+            "parties": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "threshold": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "threshold",
+            "parties"
+          ],
+          "type": "object"
+        },
+        "refundWindowSeconds": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "modes",
+        "chains",
+        "price",
+        "refundWindowSeconds",
+        "proof"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "settlement"
+  ],
+  "title": "Settlement Skill extension params",
+  "type": "object"
+}

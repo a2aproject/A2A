@@ -1,0 +1,89 @@
+{
+  "capabilities": {
+    "extensions": [
+      {
+        "description": "Declares escrow settlement terms for paid skills.",
+        "params": {
+          "settlement": {
+            "arbiter": {
+              "selection": "mutual"
+            },
+            "chains": [
+              {
+                "assets": [
+                  "USDC"
+                ],
+                "id": "base"
+              },
+              {
+                "assets": [
+                  "USDC"
+                ],
+                "id": "solana"
+              }
+            ],
+            "milestones": [
+              {
+                "id": "draft",
+                "shareBps": 4000
+              },
+              {
+                "id": "final",
+                "shareBps": 6000
+              }
+            ],
+            "modes": [
+              "arbiter",
+              "milestone",
+              "two-of-three"
+            ],
+            "price": {
+              "amount": "25.00",
+              "asset": "USDC"
+            },
+            "proof": {
+              "type": "settlement-receipt",
+              "uriTemplate": "https://example.com/settlements/{dealId}"
+            },
+            "quorum": {
+              "parties": 3,
+              "threshold": 2
+            },
+            "refundWindowSeconds": 86400
+          }
+        },
+        "required": false,
+        "uri": "https://a2a-protocol.org/extensions/settlement-skill/v1"
+      }
+    ],
+    "streaming": true
+  },
+  "defaultInputModes": [
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "text/plain",
+    "application/json"
+  ],
+  "description": "Produces sourced research reports for other agents.",
+  "name": "Research Agent",
+  "skills": [
+    {
+      "description": "Researches a topic and returns a sourced report.",
+      "id": "research-report",
+      "name": "Research report",
+      "tags": [
+        "research",
+        "report"
+      ]
+    }
+  ],
+  "supportedInterfaces": [
+    {
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0",
+      "url": "https://example.com/agents/research"
+    }
+  ],
+  "version": "1.0.0"
+}
