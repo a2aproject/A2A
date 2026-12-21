@@ -941,7 +941,7 @@ test("formatSearchSummary, select-change local auto-filter, and missing clipboar
     "Showing 2 result(s) (filtered within first 50 of 53 in source).",
   );
 
-  const { root, select, queryInput, statusEl, liveEl, resultsEl } =
+  const { root, form, select, queryInput, statusEl, liveEl, resultsEl } =
     createMockFinderRoot(
       REGISTRY_IDS,
       "https://a2a-protocol.org/change-test-ard.json",
@@ -984,6 +984,19 @@ test("formatSearchSummary, select-change local auto-filter, and missing clipboar
     assert.equal(findByClass(resultsEl, "ard-result-card-title")[0].textContent, "Skill One");
     assert.match(liveEl.textContent, /^Showing 1 result\(s\)/);
 
+    // Clearing the query input restores unfiltered local results when a query was active
+    select.value = "a2a-curated";
+    queryInput.value = "Agent Card One";
+    form.listeners.submit({ preventDefault() {} });
+    await flushMicrotasks();
+    assert.equal(findByClass(resultsEl, "ard-result-card-title").length, 1);
+
+    queryInput.value = "";
+    queryInput.listeners.input();
+    await flushMicrotasks();
+    assert.equal(fetchedUrls.length, 1);
+    assert.equal(findByClass(resultsEl, "ard-result-card-title").length, 2);
+
     // Switching to an external registry does NOT auto-fire a remote request until submit/preset
     const priorStatus = statusEl.textContent;
     select.value = "ora-a2a";
@@ -991,6 +1004,12 @@ test("formatSearchSummary, select-change local auto-filter, and missing clipboar
     await flushMicrotasks();
     assert.equal(fetchedUrls.length, 1);
     assert.equal(statusEl.textContent, priorStatus);
+
+    // Clearing input on external registry does NOT trigger a remote request either
+    queryInput.value = "";
+    queryInput.listeners.input();
+    await flushMicrotasks();
+    assert.equal(fetchedUrls.length, 1);
   });
 
   // Missing navigator.clipboard marks button Unavailable and exposes fallback CLI command

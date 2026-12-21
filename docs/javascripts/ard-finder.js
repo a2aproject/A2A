@@ -775,6 +775,7 @@
       );
 
       let requestSeq = 0;
+      let lastSubmittedQuery = "";
 
       function setStatus(visualMsg, announceLive) {
         statusEl.textContent = visualMsg;
@@ -796,6 +797,7 @@
 
         const registry = registrySelect.value;
         const query = queryInput.value || "";
+        lastSubmittedQuery = query.trim();
         resultsEl.setAttribute("aria-busy", "true");
         if (announceLive && liveEl) {
           liveEl.textContent = "";
@@ -856,6 +858,16 @@
 
       registrySelect.addEventListener("change", () => {
         if (isCuratedRegistry(registrySelect.value)) {
+          runSearch({ announce: true });
+        }
+      });
+
+      queryInput.addEventListener("input", () => {
+        if (
+          !queryInput.value &&
+          lastSubmittedQuery &&
+          isCuratedRegistry(registrySelect.value)
+        ) {
           runSearch({ announce: true });
         }
       });
