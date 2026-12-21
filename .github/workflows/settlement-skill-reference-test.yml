@@ -1,0 +1,32 @@
+name: Settlement Skill Reference Test
+
+# Reference test for the Timotheia Settlement Skill extension proposal.
+# Validates the proposal's example Agent Card and DataPart payloads against
+# its normative JSON Schemas. Runs only when the proposal files change.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "extensions/timotheia-settlement-skill/**"
+
+jobs:
+  reference-test:
+    name: Reference test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: pip install jsonschema
+
+      - name: Run settlement skill reference test
+        run: python3 extensions/timotheia-settlement-skill/tests/test_settlement_skill.py
