@@ -266,3 +266,4 @@ this document are among the cases they accept.
   parties can prove they accepted the same text?
 - Is a `partially_released` status needed for milestone payments, or
   should milestones be separate settlements?
+- How much clock skew should receivers tolerate when checking `deadlineUnix` against their own clock?
