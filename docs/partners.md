@@ -154,6 +154,7 @@ To join this list, open a pull request that adds your company in alphabetical or
 - [Sayone Technologies](https://www.sayonetech.com/)
 - [ServiceNow](https://www.servicenow.com)
 - [Siemens AG](https://siemens.com/)
+- [Sinapsi](https://sinapsi.wiki)
 - [SoftBank Corp](https://www.softbank.jp/en//)
 - [Solace](https://solace.com/products/agent-mesh/)
 - [Solo.io](https://www.solo.io/)
