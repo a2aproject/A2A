@@ -2141,6 +2141,11 @@ Clients verifying Agent Card signatures **MUST**:
 - Expired or revoked keys **MUST NOT** be used for verification
 - Multiple signatures **MAY** be present to support key rotation
 
+**Publisher Considerations:**
+
+- Publishers **SHOULD** sign the Agent Card as it will be served, after defaults, deployment-specific fields and any other edits have been applied.
+- Publishers **SHOULD** re-sign the Agent Card after any change to the served content. A served card that differs from the signed content in any member that canonicalization ([Section 8.4.1](#841-canonicalization-requirements)) keeps fails verification, whichever conforming canonicalization implementation the verifier uses.
+
 ### 8.5. Sample Agent Card
 
 ```json
