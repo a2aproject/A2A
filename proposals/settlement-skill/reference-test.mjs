@@ -114,6 +114,7 @@ test("template without fields is rejected", () => {
 });
 
 test("missing discovery URL is rejected", () => {
-    const { discovery, ...withoutDiscovery } = minimal;
+    const withoutDiscovery = { ...minimal };
+    delete withoutDiscovery.discovery;
     assert.match(validate(withoutDiscovery).join("\n"), /missing required property: discovery/);
 });

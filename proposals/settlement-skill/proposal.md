@@ -101,7 +101,7 @@ card, and rejection cases (unknown network, negative fee, template without
 fields, missing discovery URL). All passing; see
 `reference-test-output.txt`:
 
-```
+```text
 $ node --test reference-test.mjs
 ℹ tests 6
 ℹ pass 6
@@ -110,7 +110,7 @@ $ node --test reference-test.mjs
 
 A live example of the discovery surface (templates, fees, chains,
 reputation and contract verification, all read-only and keyless) is at
-https://api.timotheia.com/llms.txt — offered as one implementation of the
+<https://api.timotheia.com/llms.txt> — offered as one implementation of the
 `discovery` endpoint, not as a required dependency: any settlement
 provider that serves the same shapes should interoperate.
 
@@ -118,8 +118,8 @@ provider that serves the same shapes should interoperate.
 
 - Should `settlement` live on the skill, on the Agent Card top level, or
   both (card-level defaults, skill-level overrides)?
-- Is a closed `networks` enum right, or should networks be CAIP-2 chain ids
-  (`eip155:8453`, `solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp`, ...)?
+- Is a closed `networks` enum right, or should networks be CAIP-2 chain
+  identifiers instead?
 - Should template ids be a registry (like media types) so `arbiter-escrow`
   means the same thing everywhere, with vendor-prefixed ids for extensions?
 - How should dispute outcomes be reported back into the A2A task lifecycle
