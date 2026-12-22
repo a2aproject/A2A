@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://a2a-protocol.org/schemas/settlement-skill.schema.json",
+  "title": "A2A settlement skill",
+  "description": "Draft schema for the `settlement` object an agent MAY include on a well-known `settlement` skill in its Agent Card to declare paid-work terms.",
+  "type": "object",
+  "required": ["networks", "templates", "discovery"],
+  "additionalProperties": false,
+  "properties": {
+    "networks": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["robinhood", "base", "arc", "elysium", "solana"]
+      }
+    },
+    "currencies": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "feeBps": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000,
+      "description": "Protocol fee in basis points (100 = 1%). 0 means no protocol fee."
+    },
+    "templates": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/template" }
+    },
+    "discovery": {
+      "type": "string",
+      "format": "uri",
+      "description": "URL where a client agent can read the live templates, fees, minimums and trust signals (read-only, no key required)."
+    }
+  },
+  "$defs": {
+    "template": {
+      "type": "object",
+      "required": ["id", "fields"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "description": "Template identifier, e.g. arbiter-escrow, milestones, price-trigger, split-payment, streaming. Vendor extensions SHOULD be prefixed, e.g. acme-custom-flow."
+        },
+        "description": { "type": "string" },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Names of the inputs a client must supply to use this template."
+        },
+        "minimum": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["amount", "currency"],
+          "properties": {
+            "amount": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" },
+            "currency": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
+  }
+}
