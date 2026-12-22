@@ -27,6 +27,7 @@ The following table describes the fundamental communication elements in A2A:
 | Element | Description | Key Purpose |
 | :------ | :---------- | :---------- |
 | Agent Card | A JSON metadata document describing an agent's identity, capabilities, endpoint, skills, and authentication requirements. | Enables clients to discover agents and understand how to interact with them securely and effectively. |
+| Agent Skill | A description of work an agent can do, such as translating a document. | Helps the client choose an agent by reading the skills on its Agent Card. |
 | Task | A stateful unit of work initiated by an agent, with a unique ID and defined lifecycle. | Facilitates tracking of long-running operations and enables multi-turn interactions and collaboration. |
 | Message | A single turn of communication between a client and an agent, containing content and a role ("user" or "agent"). | Conveys instructions, context, questions, answers, or status updates that are not necessarily formal artifacts. |
 | Part | The fundamental content container used within Messages and Artifacts. A Part holds one of: text content, a file reference (URL or inline bytes), or structured data. | Provides flexibility for agents to exchange various content types within messages and artifacts. |
@@ -91,6 +92,28 @@ client in increments.
 
 The agent response can be a new `Task` (when the agent needs to perform a
 long-running operation) or a `Message` (when the agent can respond immediately).
+
+For example, an A2A client finds a translation skill on an Agent Card and
+asks the A2A server to translate a document. The server can reply with the
+translated text in a `Message` or return a `Task` that the client can track.
+
+```mermaid
+flowchart TD
+    card["Client finds a translation skill on the Agent Card"]
+    send["Client calls SendMessage with the document and target language"]
+    reply{"What does the server return?"}
+    message["Message with a text Part"]
+    task["Task with an ID and a working status"]
+    poll["Client calls GetTask with the returned ID"]
+    done["Completed Task with a translation Artifact"]
+    card --> send --> reply
+    reply --> message --> read["Client reads the translated text"]
+    reply --> task --> poll --> done
+```
+
+The task example uses `returnImmediately: true` so the client can receive
+the task while work is in progress. The client can call `GetTask` again if
+the first poll returns a task that is still running.
 
 For more details, see [Life of a Task](./life-of-a-task.md).
 
