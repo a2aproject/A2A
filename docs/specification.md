@@ -3179,7 +3179,7 @@ See also: [Section 3.1.11 Get Extended Agent Card](#3111-get-extended-agent-card
 - Production deployments **MUST** use encrypted communication (HTTPS for HTTP-based bindings, TLS for gRPC)
 - Implementations **SHOULD** use modern TLS configurations (TLS 1.3+ recommended) with strong cipher suites
 - Agents **SHOULD** enforce HSTS (HTTP Strict Transport Security) headers when using HTTP-based bindings
-- Implementations **SHOULD** disable support for deprecated SSL/TLS versions (SSLv3, TLS 1.0, TLS 1.1)
+- Implementations **MUST NOT** negotiate SSLv3 ([RFC 7568](https://www.rfc-editor.org/rfc/rfc7568)), TLS 1.0 or TLS 1.1 ([RFC 8996](https://www.rfc-editor.org/rfc/rfc8996))
 
 **Input Validation:**
 
