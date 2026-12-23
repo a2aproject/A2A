@@ -59,6 +59,72 @@ hide:
 
 </div>
 
+## Build an agent
+
+Pick your language and install an [official SDK](./sdk/index.md). Every SDK implements the same
+[A2A v1.0 specification](./specification.md), so agents interoperate across all of them.
+
+<div class="sdk-switcher" markdown="1">
+
+=== "Python"
+
+    ```bash
+    pip install a2a-sdk
+    ```
+
+    [:octicons-arrow-right-24: Quickstart](./tutorials/python/1-introduction.md) ·
+    [:fontawesome-brands-github: a2a-python](https://github.com/a2aproject/a2a-python)
+
+=== "Go"
+
+    ```bash
+    go get github.com/a2aproject/a2a-go/v2
+    ```
+
+    [:fontawesome-brands-github: a2a-go](https://github.com/a2aproject/a2a-go)
+
+=== "Java"
+
+    ```xml
+    <dependency>
+      <groupId>org.a2aproject.sdk</groupId>
+      <artifactId>a2a-java-sdk-reference-jsonrpc</artifactId>
+      <version>${org.a2aproject.sdk.version}</version>
+    </dependency>
+    ```
+
+    [:octicons-arrow-right-24: Tutorials](./tutorials/index.md#java) ·
+    [:fontawesome-brands-github: a2a-java](https://github.com/a2aproject/a2a-java)
+
+=== "JavaScript"
+
+    ```bash
+    npm install @a2a-js/sdk
+    ```
+
+    [:octicons-arrow-right-24: Tutorials](./tutorials/index.md#javascript) ·
+    [:fontawesome-brands-github: a2a-js](https://github.com/a2aproject/a2a-js)
+
+=== "C#/.NET"
+
+    ```bash
+    dotnet add package A2A
+    ```
+
+    [:octicons-arrow-right-24: Tutorials](./tutorials/index.md#cnet) ·
+    [:fontawesome-brands-github: a2a-dotnet](https://github.com/a2aproject/a2a-dotnet)
+
+=== "Rust"
+
+    ```bash
+    cargo add a2a-lf a2a-server-lf
+    ```
+
+    [:octicons-arrow-right-24: Rust SDK documentation](./sdk/rust.md) ·
+    [:fontawesome-brands-github: a2a-rs](https://github.com/a2aproject/a2a-rs)
+
+</div>
+
 ## Key features
 
 <div class="feature-flip-cards" markdown="0">
@@ -122,71 +188,6 @@ hide:
       </div>
     </div>
   </div>
-</div>
-
-## Build an agent
-
-Pick your language and add the official SDK. Every SDK implements the same
-[A2A v1.0 specification](./specification.md), so agents interoperate across all of them.
-
-<div class="sdk-switcher" markdown="1">
-
-=== "Python"
-
-    ```bash
-    pip install a2a-sdk
-    ```
-
-    [:octicons-arrow-right-24: Quickstart](./tutorials/python/1-introduction.md) ·
-    [:fontawesome-brands-github: a2a-python](https://github.com/a2aproject/a2a-python)
-
-=== "Go"
-
-    ```bash
-    go get github.com/a2aproject/a2a-go/v2
-    ```
-
-    [:fontawesome-brands-github: a2a-go](https://github.com/a2aproject/a2a-go)
-
-=== "Java"
-
-    ```xml
-    <dependency>
-      <groupId>org.a2aproject.sdk</groupId>
-      <artifactId>a2a-java-sdk-reference-jsonrpc</artifactId>
-      <version>${org.a2aproject.sdk.version}</version>
-    </dependency>
-    ```
-
-    [:octicons-arrow-right-24: Tutorials](./tutorials/index.md#java) ·
-    [:fontawesome-brands-github: a2a-java](https://github.com/a2aproject/a2a-java)
-
-=== "JavaScript"
-
-    ```bash
-    npm install @a2a-js/sdk
-    ```
-
-    [:octicons-arrow-right-24: Tutorials](./tutorials/index.md#javascript) ·
-    [:fontawesome-brands-github: a2a-js](https://github.com/a2aproject/a2a-js)
-
-=== "C#/.NET"
-
-    ```bash
-    dotnet add package A2A
-    ```
-
-    [:octicons-arrow-right-24: Tutorials](./tutorials/index.md#cnet) ·
-    [:fontawesome-brands-github: a2a-dotnet](https://github.com/a2aproject/a2a-dotnet)
-
-=== "Rust"
-
-    ```bash
-    cargo add a2a-lf a2a-server-lf
-    ```
-
-    [:fontawesome-brands-github: a2a-rs](https://github.com/a2aproject/a2a-rs)
-
 </div>
 
 ## Explore further
