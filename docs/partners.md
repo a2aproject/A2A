@@ -37,6 +37,7 @@ To join this list, open a pull request that adds your company in alphabetical or
 - [AWS](https://aws.amazon.com/)
 - [Beekeeper](https://beekeeper.io)
 - [BCG](https://www.bcg.com)
+- [Bitpont](https://www.bitpont.com/developers/quickstart/#bridge-agent)
 - [Block Inc](https://block.xyz/)
 - [Bloomberg LP](https://techatbloomberg.com/)
 - [BLUEISH Inc](https://www.blueish.co.jp/)
