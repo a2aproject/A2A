@@ -42,6 +42,21 @@ However, some foreseeable applications include:
 - **State Machine Extensions**: Adding new states or transitions to the task
   state machine.
 
+### Does a custom HTTP header make an extension a profile?
+
+Consider a gateway that checks a request ID in a custom HTTP header before
+forwarding a request to an agent. If the check is local to the gateway and
+leaves the A2A interaction unchanged, it needs no A2A extension.
+
+If an extension requires each order message to include a part matching an
+order schema, it is a profile extension because it constrains the message.
+A data-only extension could instead list the order formats an agent supports
+in its Agent Card without adding any request requirements.
+
+HTTP headers can also carry [service parameters](../specification.md#326-service-parameters).
+For example, the client uses `A2A-Extensions` to [request activation](#extension-activation)
+by URI. The header alone does not tell you which kind of extension the URI identifies.
+
 ## List of Example Extensions
 
 The following illustrative examples live in `a2aproject/a2a-samples`. For official, experimental, and independent extensions, see the [A2A Extensions List](extensions-list.md).
