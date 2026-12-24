@@ -106,7 +106,7 @@ jobs:
           sudo unzip -q /tmp/protoc.zip -d /usr/local
           rm /tmp/protoc.zip
 
-          go install github.com/bufbuild/protoschema-plugins/cmd/protoc-gen-jsonschema@latest
+          go install github.com/bufbuild/protoschema-plugins/cmd/protoc-gen-jsonschema@v0.6.0
           sudo cp "$(go env GOPATH)/bin/protoc-gen-jsonschema" /usr/local/bin/
 
           mkdir -p third_party
