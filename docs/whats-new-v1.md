@@ -473,7 +473,9 @@ if ("text" in part) { ... }        // v1.0
   "kind": "artifact-update",
   "taskId": "...",
   "contextId": "...",
-  "artifact": {...}
+  "artifact": {...},
+  "append": false,
+  "lastChunk": true
 }
 ```
 
@@ -485,7 +487,8 @@ if ("text" in part) { ... }        // v1.0
     "taskId": "...",
     "contextId": "...",
     "artifact": {...},
-    "index": 0
+    "append": false,
+    "lastChunk": true
   }
 }
 ```
@@ -494,7 +497,7 @@ if ("text" in part) { ... }        // v1.0
 
 - ⛔ **REMOVED:** `kind` discriminator
 - ✅ **NEW PATTERN:** Wrapped in `artifactUpdate` object
-- ✅ **NEW:** `index` field indicates artifact position in task's artifacts array
+- ✅ **CLARIFIED:** `append` and `lastChunk` are unchanged from v0.3: `append` says the chunk extends an artifact sent earlier with the same ID, and `lastChunk` says it is the artifact's final chunk
 
 ### OAuth 2.0 Security Updates (#1303)
 
