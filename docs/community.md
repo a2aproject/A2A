@@ -59,6 +59,7 @@ These agentic frameworks have built-in A2A integration, making it easy to get st
 - [Agent Development Kit (ADK)](https://adk.dev/a2a/)
 - [Agno](https://docs.agno.com/agent-os/interfaces/a2a/introduction)
 - [AG2](https://docs.ag2.ai/latest/docs/user-guide/a2a/)
+- [AiEnsured agentest](https://github.com/srpadmanabhuni/agentest/blob/main/docs/integrations/mcp-and-a2a-spans.md)
 - [BeeAI Framework](https://framework.beeai.dev/integrations/a2a)
 - [CrewAI](https://docs.crewai.com/en/learn/a2a-agent-delegation)
 - [CUGA](https://github.com/cuga-project/cuga-agent/tree/main/docs/examples/a2a_two_cuga)
