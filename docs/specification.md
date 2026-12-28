@@ -2688,6 +2688,8 @@ gRPC error responses use the standard [gRPC status](https://grpc.io/docs/guides/
 - **Error Message**: Mapped to `status.message` (human-readable string)
 - **Error Details**: Mapped to `status.details` (repeated google.protobuf.Any messages)
 
+**Note:** gRPC sends the status, including `status.details`, in the response trailers. Clients can limit the size of the trailers, and the gRPC protocol suggests a default limit of 8 KiB ([gRPC over HTTP/2](https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md#responses)). An error that exceeds the client's limit can reach it as a transport error in place of the original one ([richer error model](https://grpc.io/docs/guides/error/#richer-error-model)), so keep error details small.
+
 **A2A Error Representation:**
 
 For A2A-specific errors, implementations **MUST** include a `google.rpc.ErrorInfo` message in the `status.details` array with:
