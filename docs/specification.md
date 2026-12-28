@@ -174,6 +174,7 @@ The primary operation for initiating agent interactions. Clients send a message 
 - [`ContentTypeNotSupportedError`](#332-error-handling): A Media Type provided in the request's message parts is not supported by the agent.
 - [`UnsupportedOperationError`](#332-error-handling): Messages sent to Tasks that are in a terminal state (`TASK_STATE_COMPLETED`, `TASK_STATE_FAILED`, `TASK_STATE_CANCELED`, `TASK_STATE_REJECTED`) cannot accept further messages.
 - [`TaskNotFoundError`](#332-error-handling): The task ID does not exist or is not accessible.
+- [`DuplicateMessageError`](#332-error-handling): The `messageId` repeats an earlier message from the same principal whose content differs, or whose processing has not produced an outcome yet. See [Idempotency](#331-idempotency).
 
 **Behavior:**
 
@@ -665,8 +666,23 @@ Agent status entries are delivered by the existing [`TaskStatusUpdateEvent`](#42
 #### 3.3.1. Idempotency
 
 - **Get operations** (Get Task, List Tasks, Get Extended Agent Card) are naturally idempotent
-- **Send Message** operations MAY be idempotent. Agents may utilize the messageId to detect duplicate messages.
+- **Send Message** operations **SHOULD** be idempotent with respect to the `messageId` of the request's [`Message`](#414-message), as described below. A client that retries a send after a timeout or a lost response **SHOULD** resend the same `Message` with the same `messageId`, not build a new one.
 - **Cancel Task** operations are idempotent - multiple cancellation requests have the same effect. A duplicate cancellation request MAY return `TaskNotFoundError` if the task has already been canceled and purged.
+
+**Repeated `messageId` on Send Message:**
+
+A client cannot tell a request that never reached the agent from one whose response was lost after the agent acted on it. Both look like a timeout, and the only recovery open to the client is to send the same message again. An agent that recognises a repeated `messageId` on Send Message makes that retry safe. Such an agent:
+
+- **MUST** scope the key to the authenticated principal and, for a multi-tenant agent, to the tenant. A `messageId` sent by one principal **MUST NOT** match, reveal or replay an outcome recorded for another.
+- **MUST NOT** start a second execution for a repeated key while it retains the record for that key.
+- **MUST** answer a repeat whose first request produced a [`Task`](#411-task) with that same task (same `id`) in its current state, shaped by the repeat's own `historyLength`, `returnImmediately` and task view. A repeat whose first request produced a direct [`Message`](#414-message) response **MUST** receive that same message.
+- **MAY** hold a repeat whose first request has not yet produced a task or a message until that outcome exists. If it does not hold the repeat, it **MUST** reject it with [`DuplicateMessageError`](#332-error-handling) with `ErrorInfo.reason` `MESSAGE_IN_PROGRESS`.
+- **MUST** reject a repeat whose content differs from the first request (a different `parts`, `taskId` or `contextId`; `metadata` is not compared) with [`DuplicateMessageError`](#332-error-handling) with `ErrorInfo.reason` `MESSAGE_ID_REUSED`, and **MUST NOT** execute it.
+- **MUST** check for a repeat before it evaluates `ifGenerationMatch`. The first request already advanced the task's `generation`, so evaluating the guard first would turn a safe retry into a [`TaskGenerationMismatchError`](#332-error-handling).
+- **SHOULD** record the outcome of a request whose effects it committed even when delivering the response failed. Whether a retry is executed again depends on whether the agent committed the first attempt's effects, not on how the failure looked to the client.
+- **MAY** discard a record after an implementation-defined retention period. A repeat that arrives after its record was discarded is processed as a new message.
+
+This subsection covers Send Message. Send Streaming Message and Send Live Message are out of its scope.
 
 #### 3.3.2. Error Handling
 
@@ -735,6 +751,7 @@ Protocol bindings **MUST** map these elements to their native error representati
 | `ExtensionSupportRequiredError`       | Server requested use of an extension marked as `required: true` in the Agent Card but the client did not declare support for it in the request.                                                                        |
 | `VersionNotSupportedError`            | The A2A protocol version specified in the request (via `A2A-Version` service parameter) is not supported by the agent.                                                                                                 |
 | `TaskGenerationMismatchError`         | The `ifGenerationMatch` value supplied in `SendMessageConfiguration` does not match the task's current `generation`. The client should re-fetch the task and retry if appropriate.                                     |
+| `DuplicateMessageError`               | The `messageId` repeats an earlier message from the same principal, and the agent cannot replay that message's outcome: the content differs (`ErrorInfo.reason` `MESSAGE_ID_REUSED`) or the first request has no outcome yet (`MESSAGE_IN_PROGRESS`). See [Idempotency](#331-idempotency). |
 
 #### 3.3.3. Asynchronous Processing
 
@@ -1406,6 +1423,7 @@ All A2A-specific errors defined in [Section 3.3.2](#332-error-handling) **MUST**
 | `ExtensionSupportRequiredError`       | `-32008`      | `FAILED_PRECONDITION` | `400 Bad Request`           |
 | `VersionNotSupportedError`            | `-32009`      | `FAILED_PRECONDITION` | `400 Bad Request`           |
 | `TaskGenerationMismatchError`         | `-32010`      | `ABORTED`             | `409 Conflict`              |
+| `DuplicateMessageError`               | `-32011`      | `ABORTED`             | `409 Conflict`              |
 
 **Custom Binding Requirements:**
 
