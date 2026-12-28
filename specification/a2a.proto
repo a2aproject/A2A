@@ -321,8 +321,8 @@ enum Role {
 message Message {
   // The unique identifier (e.g. UUID) of the message. This is created by the message creator.
   // A client that retries a send after a timeout or a lost response should
-  // reuse this value. Agents that recognise a repeated Send Message key on it, scoped
-  // to the authenticated principal and tenant (see Section 3.3.1).
+  // reuse this value. Agents that deduplicate Send Message key on it, scoped to
+  // the authenticated principal, tenant and operation (see Section 3.3.1).
   string message_id = 1 [(google.api.field_behavior) = REQUIRED];
   // Optional. The context id of the message. If set, the message will be associated with the given context.
   string context_id = 2;
