@@ -1,0 +1,190 @@
+acts_version: "1.0"
+spec_version: "1.1"
+spec_ref: "docs/specification.md"
+
+metadata:
+  title: "Repeated messageId on Send Message"
+  description: "ACTS tests for a Send Message retried with the same messageId: the retry after a lost response, the retry while the first send is still running, and a messageId reused with different content."
+
+suites:
+  - id: idempotency
+    name: "Send Message idempotency"
+    description: >
+      Each test first sends a seed message to obtain a task id that is unique
+      to this run, and builds the repeated messageId from it. A fixed
+      messageId would collide across bindings and runs against an agent that
+      remembers keys.
+    tags:
+      - idempotency
+    tests:
+      - id: CORE-IDEM-001
+        name: "A repeated messageId after a completed send returns the same task"
+        description: >
+          Simulates a retry after the response was lost: the same message,
+          with the same messageId, is sent twice. The agent must not run it a
+          second time, so the repeat returns the task the first send created.
+          A different task id means the agent executed the message twice.
+        spec_ref: "docs/specification.md#331-idempotency"
+        level: should
+        min_spec_version: "1.1"
+        tags: [idempotency, tentative]
+        requires_behaviors: [tck-complete-task]
+        steps:
+          - id: seed
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-complete-task idem-001 seed"
+            capture:
+              key: "task.id"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+          - id: first
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                messageId: "core-idem-001-{{seed.key}}"
+                parts:
+                  - text: "tck-complete-task idem-001 repeated send"
+            capture:
+              taskId: "task.id"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_COMPLETED
+          - id: retry
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                messageId: "core-idem-001-{{seed.key}}"
+                parts:
+                  - text: "tck-complete-task idem-001 repeated send"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{first.taskId}}"
+                  status:
+                    state: TASK_STATE_COMPLETED
+
+      - id: CORE-IDEM-002
+        name: "A repeated messageId while the first send is running returns the same task"
+        description: >
+          The first send returns at once with a task that is still working.
+          The same message, with the same messageId, is sent again before the
+          task finishes. The repeat must return the running task, not start a
+          second one.
+        spec_ref: "docs/specification.md#331-idempotency"
+        level: should
+        min_spec_version: "1.1"
+        tags: [idempotency, tentative]
+        requires_behaviors: [tck-long-running]
+        steps:
+          - id: seed
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-complete-task idem-002 seed"
+            capture:
+              key: "task.id"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+          - id: first
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                messageId: "core-idem-002-{{seed.key}}"
+                parts:
+                  - text: "tck-long-running idem-002 in-flight repeat"
+              configuration:
+                returnImmediately: true
+            capture:
+              taskId: "task.id"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+          - id: retry
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                messageId: "core-idem-002-{{seed.key}}"
+                parts:
+                  - text: "tck-long-running idem-002 in-flight repeat"
+              configuration:
+                returnImmediately: true
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{first.taskId}}"
+
+      - id: CORE-IDEM-003
+        name: "A messageId reused with different content is rejected"
+        description: >
+          The same messageId is sent a second time with different parts. The
+          agent must reject the second request and must not execute it. The
+          error name is not asserted until DuplicateMessageError is in the
+          error tables.
+        spec_ref: "docs/specification.md#331-idempotency"
+        level: should
+        min_spec_version: "1.1"
+        tags: [idempotency, tentative]
+        requires_behaviors: [tck-complete-task]
+        steps:
+          - id: seed
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-complete-task idem-003 seed"
+            capture:
+              key: "task.id"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+          - id: first
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                messageId: "core-idem-003-{{seed.key}}"
+                parts:
+                  - text: "tck-complete-task idem-003 original content"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+          - id: changed
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                messageId: "core-idem-003-{{seed.key}}"
+                parts:
+                  - text: "tck-complete-task idem-003 changed content"
+            expect_error:
+              message:
+                type: string
