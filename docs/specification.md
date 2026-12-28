@@ -751,7 +751,7 @@ Protocol bindings **MUST** map these elements to their native error representati
 | `ExtensionSupportRequiredError`       | Server requested use of an extension marked as `required: true` in the Agent Card but the client did not declare support for it in the request.                                                                        |
 | `VersionNotSupportedError`            | The A2A protocol version specified in the request (via `A2A-Version` service parameter) is not supported by the agent.                                                                                                 |
 | `TaskGenerationMismatchError`         | The `ifGenerationMatch` value supplied in `SendMessageConfiguration` does not match the task's current `generation`. The client should re-fetch the task and retry if appropriate.                                     |
-| `DuplicateMessageError`               | The `messageId` repeats an earlier message from the same principal, and the agent cannot replay that message's outcome: the content differs (`ErrorInfo.reason` `MESSAGE_ID_REUSED`) or the first request has no outcome yet (`MESSAGE_IN_PROGRESS`). See [Idempotency](#331-idempotency). |
+| `DuplicateMessageError`               | The `messageId` repeats an earlier one from the same principal and its outcome cannot be replayed: content differs (`MESSAGE_ID_REUSED`) or no outcome yet (`MESSAGE_IN_PROGRESS`). See [3.3.1](#331-idempotency).     |
 
 #### 3.3.3. Asynchronous Processing
 
