@@ -782,6 +782,8 @@ The A2A protocol defines a canonical data model using Protocol Buffers. All prot
 
 {{ proto_to_table("Part") }}
 
+For security considerations on `Part.url`, `Part.raw`, `Part.filename`, and `Part.mediaType`, see [Section 13.5 File Reference and Attachment Security](#135-file-reference-and-attachment-security).
+
 <a id="Artifact"></a>
 
 #### 4.1.7. Artifact
@@ -1726,6 +1728,8 @@ Content-Type: application/a2a+json
   }
 }
 ```
+
+**Security Note:** The `url` value in the response above should be read as a short-lived, single-object capability URL rather than a reusable credential. For egress validation, credential isolation, and filename handling guidance when exchanging `Part` files, see [Section 13.5 File Reference and Attachment Security](#135-file-reference-and-attachment-security).
 
 ### 6.8. Structured Data Exchange
 
@@ -3222,6 +3226,29 @@ See also: [Section 3.1.11 Get Extended Agent Card](#3111-get-extended-agent-card
 - Custom bindings **MUST** document authentication integration and credential transmission
 
 See also: [Section 12.6 Authentication and Authorization (Custom Bindings)](#126-authentication-and-authorization).
+
+### 13.5. File Reference and Attachment Security
+
+[`Part`](#416-part) objects carry external file references (`Part.url`), inline payloads (`Part.raw`), filenames (`Part.filename`), and declared media types (`Part.mediaType`). Unlike server-to-client push notifications ([Section 13.2](#132-push-notification-security)), `Part.url` operates in both directions: agents fetch client-supplied URLs whose contents may enter model context or artifacts, and clients fetch agent-supplied URLs from inside private networks. Per [Section 14.1.1](#1411-applicationa2ajson), file references within A2A messages **MUST** be validated to prevent SSRF.
+
+**URL Validation and Egress Controls (`Part.url`):**
+
+- Implementations that fetch a peer-supplied `Part.url` **SHOULD** apply an operator-defined egress policy before fetching and parse it with the same URL parser used by the outbound client, requiring an explicit scheme ([RFC 3986](https://datatracker.ietf.org/doc/html/rfc3986)) and rejecting embedded user credentials ([RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110) Section 4.2.4).
+- Implementations **SHOULD** either disable HTTP redirects or re-apply the egress policy on every hop, blocking `https`-to-`http` downgrades and stripping credentials on cross-origin redirects ([RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110) Section 15.4).
+- Implementations **SHOULD** fetch only `https` URLs by default. Other schemes, including `file`, **SHOULD NOT** be fetched unless explicitly enabled by operator configuration for a deployment where the peer is trusted with access to those resources.
+- Implementations resolving DNS and opening outbound connections **SHOULD** reject destination addresses whose most specific matching entry in the IANA IPv4 or IPv6 Special-Purpose Address Registry ([RFC 6890](https://datatracker.ietf.org/doc/html/rfc6890), [RFC 8190](https://datatracker.ietf.org/doc/html/rfc8190)) has a Globally Reachable value other than True, as well as multicast and deprecated IPv6 site-local ([RFC 3879](https://datatracker.ietf.org/doc/html/rfc3879)) ranges, unless explicitly allowed by an operator allowlist. For IPv4-mapped IPv6 and IPv4-embedded IPv6 ([RFC 6052](https://datatracker.ietf.org/doc/html/rfc6052)) addresses, implementations **SHOULD** evaluate the embedded IPv4 address against this rule instead of the IPv6 address. Operators **SHOULD** treat these registries as a minimum and extend the policy to cover platform-internal service addresses not listed by IANA (for example, Azure `168.63.129.16`).
+- Implementations enforcing egress validation **SHOULD** connect only to the validated IP address (preserving TLS hostname verification) so a second DNS lookup cannot resolve to a different address. Browser-based clients cannot inspect DNS or peer IP addresses and **SHOULD** delegate fetches to a server-side component enforcing this section when private services are reachable.
+- An implementation that forwards a peer-supplied `Part.url` to another component instead of fetching it directly **SHOULD** ensure that the component performing the fetch enforces an equivalent egress policy; validation by the forwarding component alone does not prevent DNS resolution changes between validation and connection.
+- When rejecting or failing to fetch a `Part.url`, agents **SHOULD** return a generic Validation Error ([Section 3.3.2](#332-error-handling)) or `TASK_STATE_FAILED` status without exposing DNS results, resolved IP addresses, or internal connection errors. Agents **MAY** decline `Part.url` inputs and require inline `Part.raw`.
+
+**Credential Isolation, Capability URLs, and Attachments:**
+
+- Clients **SHOULD NOT** send A2A credentials to a `Part.url` on a different origin ([RFC 6454](https://datatracker.ietf.org/doc/html/rfc6454)), and agents **SHOULD NOT** attach inbound caller credentials or ambient service credentials when fetching a client-supplied `Part.url`, unless explicitly configured for a trusted storage origin.
+- Because `Part.url` values persist in task history and artifacts, pre-signed or capability URLs ([Section 6.7](#67-file-exchange-upload-and-download)) **SHOULD** be short-lived, read-only, and scoped to a single object, and served with `Referrer-Policy: no-referrer` or `Content-Disposition: attachment`. Implementations **SHOULD** strip query strings and fragments from any `Part.url` before logging ([Section 13.4](#134-general-security-best-practices)).
+- Implementations **SHOULD** enforce fetch timeouts, incremental streaming byte limits, decoded `Part.raw` limits, and bounded decompression limits.
+- Implementations **SHOULD** sanitize `Part.filename` by generating an opaque identifier or stripping path components and traversal segments ([RFC 6266](https://datatracker.ietf.org/doc/html/rfc6266) Section 4.3), verify `Part.mediaType` against expected types and payload structure, never navigate to script-capable URI schemes (`javascript:`, `data:`) from `Part.url`, and isolate active content (`text/html`, `image/svg+xml`) from the application origin when rendered or re-served.
+
+See also: [Section 4.1.6 Part](#416-part), [Section 6.7 File Exchange (Upload and Download)](#67-file-exchange-upload-and-download), [Section 13.2 Push Notification Security](#132-push-notification-security), and [Section 14.1.1 application/a2a+json](#1411-applicationa2ajson).
 
 ## 14. IANA Considerations
 
