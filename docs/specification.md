@@ -3229,7 +3229,7 @@ See also: [Section 12.6 Authentication and Authorization (Custom Bindings)](#126
 
 ### 13.5. File Reference and Attachment Security
 
-[`Part`](#416-part) objects carry external file references (`Part.url`), inline payloads (`Part.raw`), filenames (`Part.filename`), and declared media types (`Part.mediaType`). Unlike server-to-client push notifications ([Section 13.2](#132-push-notification-security)), `Part.url` operates in both directions: agents fetch client-supplied URLs whose contents may enter model context or artifacts, and clients fetch agent-supplied URLs from inside private networks. Per [Section 14.1.1](#1411-applicationa2ajson), file references within A2A messages **MUST** be validated to prevent SSRF.
+[`Part`](#416-part) objects carry external file references (`Part.url`), inline payloads (`Part.raw`), filenames (`Part.filename`), and declared media types (`Part.mediaType`). Unlike server-to-client push notifications ([Section 13.2](#132-push-notification-security)), `Part.url` operates in both directions: agents fetch client-supplied URLs whose contents may enter model context or artifacts, and clients fetch agent-supplied URLs from inside private networks. Per [Section 14.1.1](#141-media-type-registration), file references within A2A messages **MUST** be validated to prevent SSRF.
 
 **URL Validation and Egress Controls (`Part.url`):**
 
@@ -3248,7 +3248,7 @@ See also: [Section 12.6 Authentication and Authorization (Custom Bindings)](#126
 - Implementations **SHOULD** enforce fetch timeouts, incremental streaming byte limits, decoded `Part.raw` limits, and bounded decompression limits.
 - Implementations **SHOULD** sanitize `Part.filename` by generating an opaque identifier or stripping path components and traversal segments ([RFC 6266](https://datatracker.ietf.org/doc/html/rfc6266) Section 4.3), verify `Part.mediaType` against expected types and payload structure, never navigate to script-capable URI schemes (`javascript:`, `data:`) from `Part.url`, and isolate active content (`text/html`, `image/svg+xml`) from the application origin when rendered or re-served.
 
-See also: [Section 4.1.6 Part](#416-part), [Section 6.7 File Exchange (Upload and Download)](#67-file-exchange-upload-and-download), [Section 13.2 Push Notification Security](#132-push-notification-security), and [Section 14.1.1 application/a2a+json](#1411-applicationa2ajson).
+See also: [Section 4.1.6 Part](#416-part), [Section 6.7 File Exchange (Upload and Download)](#67-file-exchange-upload-and-download), [Section 13.2 Push Notification Security](#132-push-notification-security), and [Section 14.1 Media Type Registration](#141-media-type-registration).
 
 ## 14. IANA Considerations
 
