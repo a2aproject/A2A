@@ -671,7 +671,7 @@ Agent status entries are delivered by the existing [`TaskStatusUpdateEvent`](#42
 
 **Repeated `messageId` on Send Message:**
 
-A client cannot tell a request that never reached the agent from one whose response was lost after the agent acted on it. Both look like a timeout, and the only recovery open to the client is to send the same message again. An agent that recognises a repeated `messageId` on Send Message makes that retry safe. Such an agent:
+A client cannot tell a request that never reached the agent from one whose response was lost after the agent acted on it. Both look like a timeout, and the only recovery open to the client is to send the same message again. An agent that recognizes a repeated `messageId` on Send Message makes that retry safe. Such an agent:
 
 - **MUST** key a repeat by the authenticated principal, the tenant (for a multi-tenant agent), the operation and the `messageId`. A `messageId` sent by one principal **MUST NOT** match, reveal or replay a record kept for another. A shared `contextId` or task, the latest turn, or equal content **MUST NOT** on its own make a message a repeat: the same content under a fresh `messageId` is a new message.
 - **MUST** keep two records per key, each for a stated minimum time measured from first acceptance: a replay record (the task or message reference and the content compared below) and a used-key marker. The marker **MUST** be kept at least as long as the replay record.
