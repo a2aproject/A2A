@@ -18,33 +18,33 @@ This example features a "Currency Agent" that uses the Gemini model via LangChai
 
     Replace `YOUR_API_KEY_HERE` with your actual Gemini API key.
 
-3. **Install Dependencies (if not already covered):**
+3. **Install uv:**
 
-    The `langgraph` example has its own `pyproject.toml` which includes dependencies like `langchain-google-genai` and `langgraph`. When you installed the SDK from the `a2a-samples` root using `pip install -e .[dev]`, this should have also installed the dependencies for the workspace examples, including `langgraph-example`. If you encounter import errors, ensure your primary SDK installation from the root directory was successful.
+    This example is run with [`uv`](https://docs.astral.sh/uv/getting-started/installation/). It has its own `pyproject.toml` and needs an older version of the A2A SDK than the one you installed earlier, so `uv` creates a separate environment for it and installs the dependencies the first time you run it.
 
 ## Running the LangGraph Server
 
-Navigate to the `a2a-samples/samples/python/agents/langgraph/app` directory in your terminal and ensure your virtual environment (from the SDK root) is activated.
+Navigate to the `a2a-samples/samples/python/agents/langgraph` directory in your terminal.
 
 Start the LangGraph agent server:
 
 ```bash
-python __main__.py
+uv run app
 ```
 
 This will start the server, usually on `http://localhost:10000`.
 
 ## Interacting with the LangGraph Agent
 
-Open a **new terminal window**, activate your virtual environment, and navigate to `a2a-samples/samples/python/agents/langgraph/app`.
+Open a **new terminal window** and navigate to `a2a-samples/samples/python/agents/langgraph`.
 
 Run its test client:
 
 ```bash
-python test_client.py
+uv run app/test_client.py
 ```
 
-Now, you can shut down the server by typing Ctrl+C in the terminal window where `__main__.py` is running.
+Now, you can shut down the server by typing Ctrl+C in the terminal window where the server is running.
 
 ## Key Features Demonstrated
 
