@@ -4,7 +4,7 @@ spec_ref: "docs/specification.md"
 
 metadata:
   title: "Repeated messageId on Send Message"
-  description: "ACTS tests for a Send Message retried with the same messageId: the retry after a lost response, the retry while the first send is still running, and a messageId reused with different content."
+  description: "ACTS tests for a Send Message retried with the same messageId: the retry after a lost response, the retry while the first send is still running, and a messageId reused with different content, including changed artifactUpdates."
 
 suites:
   - id: idempotency
@@ -188,3 +188,109 @@ suites:
             expect_error:
               message:
                 type: string
+
+      - id: CORE-IDEM-004
+        name: "A messageId reused with changed artifactUpdates is rejected and the change is not applied"
+        description: >
+          The first send creates a task with one client-written artifact under
+          an explicit messageId. An identical retry must return the same task.
+          A resend with the same message and artifactId but different artifact
+          text is a different instruction, so the agent must reject it and
+          must not apply it: the task still holds the original artifact text.
+          The error name is not asserted until DuplicateMessageError is in the
+          error tables.
+        spec_ref: "docs/specification.md#331-idempotency"
+        level: should
+        min_spec_version: "1.1"
+        tags: [idempotency, artifacts, tentative]
+        requires_behaviors: [tck-user-artifact-echo]
+        preconditions:
+          capabilities:
+            userArtifacts: true
+        steps:
+          - id: seed
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-complete-task idem-004 seed"
+            capture:
+              key: "task.id"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+          - id: first
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                messageId: "core-idem-004-{{seed.key}}"
+                parts:
+                  - text: "tck-user-artifact-echo idem-004 create with one artifact"
+              artifactUpdates:
+                - artifact:
+                    artifactId: "core-idem-004-input"
+                    parts:
+                      - text: "original artifact text"
+            capture:
+              taskId: "task.id"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+          - id: retry
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                messageId: "core-idem-004-{{seed.key}}"
+                parts:
+                  - text: "tck-user-artifact-echo idem-004 create with one artifact"
+              artifactUpdates:
+                - artifact:
+                    artifactId: "core-idem-004-input"
+                    parts:
+                      - text: "original artifact text"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{first.taskId}}"
+          - id: changed
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                messageId: "core-idem-004-{{seed.key}}"
+                parts:
+                  - text: "tck-user-artifact-echo idem-004 create with one artifact"
+              artifactUpdates:
+                - artifact:
+                    artifactId: "core-idem-004-input"
+                    parts:
+                      - text: "revised artifact text"
+            expect_error:
+              message:
+                type: string
+          - id: get
+            operation: get_task
+            params:
+              id: "{{first.taskId}}"
+            expect:
+              status: 200
+              body:
+                id: "{{first.taskId}}"
+            assertions:
+              - id: keeps-original-artifact
+                description: "The rejected resend did not change the client-written artifact"
+                source: "{{get.response}}"
+                any:
+                  path: "artifacts[*]"
+                  match:
+                    artifactId: "core-idem-004-input"
+                    parts:
+                      - text: "original artifact text"
