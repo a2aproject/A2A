@@ -461,8 +461,8 @@ message TaskArtifactUpdateEvent {
   // accompanying a task-creating message; the server assigns it.
   string task_id = 1;
   // The ID of the context that this task belongs to. Required on server-emitted
-  // events and client updates to an existing task. May be omitted on an update
-  // accompanying a task-creating message; the server assigns it.
+  // events. May be omitted on client updates; the server assigns it for new
+  // tasks or infers it from `task_id`.
   string context_id = 2;
   // The artifact that was generated or updated.
   Artifact artifact = 3 [(google.api.field_behavior) = REQUIRED];
