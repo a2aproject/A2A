@@ -147,6 +147,7 @@ To join this list, open a pull request that adds your company in alphabetical or
 - [Red Hat](https://www.redhat.com)
 - [Reltio Inc](https://www.reltio.com)
 - [S&P](https://www.spglobal.com)
+- [Sagatyr](https://sagatyr.com/a2a-messaging)
 - [Sage](https://www.sage.com/en-us/)
 - [Salesforce](https://www.salesforce.com)
 - [Salt](https://saltapp.ai)
