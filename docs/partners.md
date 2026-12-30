@@ -107,6 +107,7 @@ To join this list, open a pull request that adds your company in alphabetical or
 - [Kyndryl](https://www.kyndryl.com)
 - [LabelBox](https://labelbox.com)
 - [LangChain](https://www.langchain.com)
+- [LangWatch](https://langwatch.ai/docs/observability/multi-agent-a2a)
 - [LG CNS](https://www.lgcns.com)
 - [Livex.ai](https://livex.ai)
 - [LlamaIndex](https://x.com/llama_index/status/1912949446322852185)
