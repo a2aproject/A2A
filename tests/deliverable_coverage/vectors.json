@@ -1,0 +1,146 @@
+{
+  "requiredRoles": ["checklist", "signoff"],
+  "tasks": {
+    "omitted": {
+      "id": "t", "contextId": "c",
+      "status": {"state": "TASK_STATE_COMPLETED"}
+    },
+    "empty": {
+      "id": "t", "contextId": "c",
+      "status": {"state": "TASK_STATE_COMPLETED"},
+      "artifacts": []
+    },
+    "one": {
+      "id": "t", "contextId": "c",
+      "status": {"state": "TASK_STATE_COMPLETED"},
+      "artifacts": [{"artifactId": "a", "parts": [{"text": "A"}]}]
+    },
+    "two": {
+      "id": "t", "contextId": "c",
+      "status": {"state": "TASK_STATE_COMPLETED"},
+      "artifacts": [
+        {"artifactId": "a", "parts": [{"text": "A"}]},
+        {"artifactId": "b", "parts": [{"text": "B"}]}
+      ]
+    },
+    "working": {
+      "id": "t", "contextId": "c",
+      "status": {"state": "TASK_STATE_WORKING"},
+      "artifacts": [
+        {"artifactId": "a", "parts": [{"text": "A"}]},
+        {"artifactId": "b", "parts": [{"text": "B"}]}
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "ListTasks omitted artifacts",
+      "task": "omitted", "complete": true,
+      "assignments": [{}], "expected": "unclear"
+    },
+    {
+      "name": "Explicitly empty final inventory",
+      "task": "empty", "complete": true,
+      "assignments": [{}], "expected": "missing"
+    },
+    {
+      "name": "Checklist without sign-off",
+      "task": "one", "complete": true,
+      "assignments": [{"a": "checklist"}], "expected": "missing"
+    },
+    {
+      "name": "One artifact cannot fill two roles across alternatives",
+      "task": "one", "complete": true,
+      "assignments": [{"a": "checklist"}, {"a": "signoff"}], "expected": "missing"
+    },
+    {
+      "name": "Both roles identified",
+      "task": "two", "complete": true,
+      "assignments": [{"a": "checklist", "b": "signoff"}], "expected": "covered"
+    },
+    {
+      "name": "Both roles certain even when their IDs can swap",
+      "task": "two", "complete": true,
+      "assignments": [
+        {"a": "checklist", "b": "signoff"},
+        {"a": "signoff", "b": "checklist"}
+      ],
+      "expected": "covered"
+    },
+    {
+      "name": "Same per-ID possibilities but always a duplicate role",
+      "task": "two", "complete": true,
+      "assignments": [
+        {"a": "checklist", "b": "checklist"},
+        {"a": "signoff", "b": "signoff"}
+      ],
+      "expected": "missing"
+    },
+    {
+      "name": "One possible duplicate makes coverage uncertain",
+      "task": "two", "complete": true,
+      "assignments": [
+        {"a": "checklist", "b": "signoff"},
+        {"a": "signoff", "b": "checklist"},
+        {"a": "checklist", "b": "checklist"}
+      ],
+      "expected": "unclear"
+    },
+    {
+      "name": "Each artifact fits either role independently",
+      "task": "two", "complete": true,
+      "assignments": [
+        {"a": "checklist", "b": "checklist"},
+        {"a": "checklist", "b": "signoff"},
+        {"a": "signoff", "b": "checklist"},
+        {"a": "signoff", "b": "signoff"}
+      ],
+      "expected": "unclear"
+    },
+    {
+      "name": "Two confirmed checklists",
+      "task": "two", "complete": true,
+      "assignments": [{"a": "checklist", "b": "checklist"}], "expected": "missing"
+    },
+    {
+      "name": "Unrecognized second artifact could be the sign-off",
+      "task": "two", "complete": true,
+      "assignments": [
+        {"a": "checklist", "b": "checklist"},
+        {"a": "checklist", "b": "signoff"},
+        {"a": "checklist", "b": "other"}
+      ],
+      "expected": "unclear"
+    },
+    {
+      "name": "Unknown label cannot stand in for a known unrelated artifact",
+      "task": "two", "complete": true,
+      "assignments": [{"a": "checklist", "b": "unknown"}], "expected": "unclear"
+    },
+    {
+      "name": "Second artifact known to be unrelated",
+      "task": "two", "complete": true,
+      "assignments": [{"a": "checklist", "b": "other"}], "expected": "missing"
+    },
+    {
+      "name": "A sample of assignments cannot establish coverage",
+      "task": "two", "complete": false,
+      "assignments": [{"a": "checklist", "b": "signoff"}], "expected": "unclear"
+    },
+    {
+      "name": "No consistent assignment",
+      "task": "two", "complete": true,
+      "assignments": [], "expected": "unclear"
+    },
+    {
+      "name": "Assignment refers to another artifact",
+      "task": "two", "complete": true,
+      "assignments": [{"a": "checklist", "z": "signoff"}], "expected": "unclear"
+    },
+    {
+      "name": "Artifacts may still change",
+      "task": "working", "complete": true,
+      "assignments": [{"a": "checklist", "b": "signoff"}], "expected": "unclear"
+    }
+  ]
+}
