@@ -31,6 +31,7 @@ To join this list, open a pull request that adds your company in alphabetical or
 - [Articul8](https://www.articul8.ai/blog/unleashing-the-next-frontier-of-enterprise-ai-introducing-model-mesh-dock-and-inter-lock-and-our-a2-a-partnership-with-google)
 - [ask-ai.com](https://ask-ai.com)
 - [Atlassian](https://www.atlassian.com)
+- [AUTARIX](https://www.autarix.io/)
 - [Auth0](https://auth0.com/blog/auth0-google-a2a/)
 - [Autodesk](https://www.autodesk.com)
 - [Auto Agent Protocol](https://autoagentprotocol.org/)
