@@ -2133,6 +2133,8 @@ Clients verifying Agent Card signatures **MUST**:
 5. Canonicalize the resulting JSON using RFC 8785
 6. Verify the signature against the canonicalized payload
 
+When the `signatures` array has more than one entry, these steps apply to each signature independently. Clients **MAY** stop at the first signature that satisfies their verification policy.
+
 **Security Considerations:**
 
 - Clients **SHOULD** verify at least one signature before trusting an Agent Card
@@ -2140,6 +2142,10 @@ Clients verifying Agent Card signatures **MUST**:
 - Clients **MAY** maintain a trusted key store for known agent providers
 - Expired or revoked keys **MUST NOT** be used for verification
 - Multiple signatures **MAY** be present to support key rotation
+- A signature whose `alg` the client does not support or does not accept, or whose key the client cannot resolve, is unverifiable. It **MUST NOT** by itself cause the Agent Card to be rejected; the client continues with the remaining signatures
+- Signers **MAY** add signatures that use the ML-DSA algorithms registered by [RFC 9964](https://datatracker.ietf.org/doc/html/rfc9964) (`ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`), with the public key published as a JSON Web Key of type `AKP`. While verifiers are being upgraded, signers **SHOULD** also keep a signature that uses a widely supported algorithm such as `ES256`
+- Removing an entry from `signatures` does not invalidate the others. A client that requires a post-quantum signature **MUST** be configured with the algorithms it accepts, and **MUST** reject an Agent Card that has no valid signature under one of them
+- The set of accepted signature algorithms is verifier policy and **SHOULD** be configured per trust root, together with that root's keys. A member of the Agent Card that lists the algorithms used to sign it does not prevent downgrade, because a party able to forge one of the remaining signatures can also alter that member. Adding an ML-DSA signature gives no post-quantum protection until the verifier stops accepting classical algorithms for that trust root
 
 ### 8.5. Sample Agent Card
 
