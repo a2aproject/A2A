@@ -4,7 +4,7 @@ spec_ref: "docs/specification.md"
 
 metadata:
   title: "Repeated messageId on Send Message"
-  description: "ACTS tests for a Send Message retried with the same messageId: the retry after a lost response, the retry while the first send is still running, and a messageId reused with different content, including changed artifactUpdates."
+  description: "ACTS tests for a Send Message retried with the same messageId: the retry after a lost response, the retry while the first send is still running, and a messageId reused with different content, including changed artifactUpdates, and the generation-ordering regression."
 
 suites:
   - id: idempotency
@@ -294,3 +294,143 @@ suites:
                     artifactId: "core-idem-004-input"
                     parts:
                       - text: "original artifact text"
+      - id: CORE-IDEM-005
+        name: "A repeated messageId is recognised before its stale ifGenerationMatch is checked"
+        description: >
+          Generation-ordering regression for the rule in 3.3.1 that the
+          repeat check runs before ifGenerationMatch is evaluated. The
+          scenario was proposed by suirindo on #1987; this test is the
+          engineering implementation of that scenario. A guarded message
+          is accepted against the generation current at its first send
+          and advances the task's generation, so the guard value it
+          carried is stale from then on. An identical retry of that
+          message, carrying the same messageId and the same original
+          ifGenerationMatch, is a repeat: the agent must return the
+          original task, unchanged, and must not reject it with
+          TaskGenerationMismatchError and must not execute it a second
+          time (a second execution would advance the generation again).
+          A newly admitted message under a fresh messageId that carries
+          the same stale guard is not a repeat, so the guard still
+          applies to it and it is rejected. As a control, the same fresh
+          message with the task's current generation is accepted, so the
+          rejection can only be down to the generation.
+        spec_ref: "docs/specification.md#331-idempotency"
+        level: should
+        min_spec_version: "1.1"
+        tags: [idempotency, generation, tentative]
+        requires_behaviors: [tck-multi-turn]
+        steps:
+          - id: seed
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-complete-task idem-005 seed"
+            capture:
+              key: "task.id"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+          - id: turn1
+            description: "Creates the task the guarded message will act on, and records the generation that message will name."
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-multi-turn idem-005 generation ordering"
+            expect:
+              status: 200
+              body:
+                task:
+                  status:
+                    state: TASK_STATE_INPUT_REQUIRED
+                  generation: {gte: 1}
+            capture:
+              taskId: task.id
+              generation: task.generation
+          - id: first
+            description: "The guarded first send: its ifGenerationMatch matches the task, so it is accepted and advances the generation, making the guard value stale."
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                taskId: "{{turn1.taskId}}"
+                messageId: "core-idem-005-{{seed.key}}"
+                parts:
+                  - text: "here is more input"
+              configuration:
+                ifGenerationMatch: "{{turn1.generation}}"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{turn1.taskId}}"
+                  generation: {gt: "{{turn1.generation}}"}
+            capture:
+              taskId: "task.id"
+              generation: "task.generation"
+          - id: retry
+            description: "Identical retry: same messageId and the same, now stale, ifGenerationMatch. The repeat check runs first, so this returns the original task with its generation unchanged instead of a TaskGenerationMismatchError."
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                taskId: "{{turn1.taskId}}"
+                messageId: "core-idem-005-{{seed.key}}"
+                parts:
+                  - text: "here is more input"
+              configuration:
+                ifGenerationMatch: "{{turn1.generation}}"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{first.taskId}}"
+                  generation:
+                    gte: "{{first.generation}}"
+                    lte: "{{first.generation}}"
+          - id: fresh-stale
+            description: "Negative control: a fresh messageId carrying the same stale guard is a new message, not a repeat, so the guard is evaluated and rejects it."
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                taskId: "{{turn1.taskId}}"
+                messageId: "core-idem-005-fresh-{{seed.key}}"
+                parts:
+                  - text: "input guarded by a stale generation"
+              configuration:
+                ifGenerationMatch: "{{turn1.generation}}"
+            expect_error:
+              error_type: TaskGenerationMismatchError
+          - id: current
+            operation: get_task
+            params:
+              id: "{{turn1.taskId}}"
+            expect:
+              status: 200
+              body:
+                generation: {gte: 1}
+            capture:
+              generation: generation
+          - id: control
+            description: "Positive control: the same fresh message, under its own messageId, with the task's current generation is accepted, so the fresh-stale rejection was down to the generation alone."
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                taskId: "{{turn1.taskId}}"
+                messageId: "core-idem-005-control-{{seed.key}}"
+                parts:
+                  - text: "input guarded by a stale generation"
+              configuration:
+                ifGenerationMatch: "{{current.generation}}"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{turn1.taskId}}"
