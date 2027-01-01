@@ -1,0 +1,436 @@
+acts_version: "1.0"
+spec_version: "1.1"
+spec_ref: "docs/specification.md"
+
+metadata:
+  title: "Repeated messageId on Send Message"
+  description: "ACTS tests for a Send Message retried with the same messageId: the retry after a lost response, the retry while the first send is still running, and a messageId reused with different content, including changed artifactUpdates, and the generation-ordering regression."
+
+suites:
+  - id: idempotency
+    name: "Send Message idempotency"
+    description: >
+      Each test first sends a seed message to obtain a task id that is unique
+      to this run, and builds the repeated messageId from it. A fixed
+      messageId would collide across bindings and runs against an agent that
+      remembers keys.
+    tags:
+      - idempotency
+    tests:
+      - id: CORE-IDEM-001
+        name: "A repeated messageId after a completed send returns the same task"
+        description: >
+          Simulates a retry after the response was lost: the same message,
+          with the same messageId, is sent twice. The agent must not run it a
+          second time, so the repeat returns the task the first send created.
+          A different task id means the agent executed the message twice.
+        spec_ref: "docs/specification.md#331-idempotency"
+        level: should
+        min_spec_version: "1.1"
+        tags: [idempotency, tentative]
+        requires_behaviors: [tck-complete-task]
+        steps:
+          - id: seed
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-complete-task idem-001 seed"
+            capture:
+              key: "task.id"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+          - id: first
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                messageId: "core-idem-001-{{seed.key}}"
+                parts:
+                  - text: "tck-complete-task idem-001 repeated send"
+            capture:
+              taskId: "task.id"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+                  status:
+                    state: TASK_STATE_COMPLETED
+          - id: retry
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                messageId: "core-idem-001-{{seed.key}}"
+                parts:
+                  - text: "tck-complete-task idem-001 repeated send"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{first.taskId}}"
+                  status:
+                    state: TASK_STATE_COMPLETED
+
+      - id: CORE-IDEM-002
+        name: "A repeated messageId while the first send is running returns the same task"
+        description: >
+          The first send returns at once with a task that is still working.
+          The same message, with the same messageId, is sent again before the
+          task finishes. The repeat must return the running task, not start a
+          second one.
+        spec_ref: "docs/specification.md#331-idempotency"
+        level: should
+        min_spec_version: "1.1"
+        tags: [idempotency, tentative]
+        requires_behaviors: [tck-long-running]
+        steps:
+          - id: seed
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-complete-task idem-002 seed"
+            capture:
+              key: "task.id"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+          - id: first
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                messageId: "core-idem-002-{{seed.key}}"
+                parts:
+                  - text: "tck-long-running idem-002 in-flight repeat"
+              configuration:
+                returnImmediately: true
+            capture:
+              taskId: "task.id"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+          - id: retry
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                messageId: "core-idem-002-{{seed.key}}"
+                parts:
+                  - text: "tck-long-running idem-002 in-flight repeat"
+              configuration:
+                returnImmediately: true
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{first.taskId}}"
+
+      - id: CORE-IDEM-003
+        name: "A messageId reused with different content is rejected"
+        description: >
+          The same messageId is sent a second time with different parts. The
+          agent must reject the second request and must not execute it. The
+          error name is not asserted until DuplicateMessageError is in the
+          error tables.
+        spec_ref: "docs/specification.md#331-idempotency"
+        level: should
+        min_spec_version: "1.1"
+        tags: [idempotency, tentative]
+        requires_behaviors: [tck-complete-task]
+        steps:
+          - id: seed
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-complete-task idem-003 seed"
+            capture:
+              key: "task.id"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+          - id: first
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                messageId: "core-idem-003-{{seed.key}}"
+                parts:
+                  - text: "tck-complete-task idem-003 original content"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+          - id: changed
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                messageId: "core-idem-003-{{seed.key}}"
+                parts:
+                  - text: "tck-complete-task idem-003 changed content"
+            expect_error:
+              message:
+                type: string
+
+      - id: CORE-IDEM-004
+        name: "A messageId reused with changed artifactUpdates is rejected and the change is not applied"
+        description: >
+          The first send creates a task with one client-written artifact under
+          an explicit messageId. An identical retry must return the same task.
+          A resend with the same message and artifactId but different artifact
+          text is a different instruction, so the agent must reject it and
+          must not apply it: the task still holds the original artifact text.
+          The error name is not asserted until DuplicateMessageError is in the
+          error tables.
+        spec_ref: "docs/specification.md#331-idempotency"
+        level: should
+        min_spec_version: "1.1"
+        tags: [idempotency, artifacts, tentative]
+        requires_behaviors: [tck-user-artifact-echo]
+        preconditions:
+          capabilities:
+            userArtifacts: true
+        steps:
+          - id: seed
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-complete-task idem-004 seed"
+            capture:
+              key: "task.id"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+          - id: first
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                messageId: "core-idem-004-{{seed.key}}"
+                parts:
+                  - text: "tck-user-artifact-echo idem-004 create with one artifact"
+              artifactUpdates:
+                - artifact:
+                    artifactId: "core-idem-004-input"
+                    parts:
+                      - text: "original artifact text"
+            capture:
+              taskId: "task.id"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+          - id: retry
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                messageId: "core-idem-004-{{seed.key}}"
+                parts:
+                  - text: "tck-user-artifact-echo idem-004 create with one artifact"
+              artifactUpdates:
+                - artifact:
+                    artifactId: "core-idem-004-input"
+                    parts:
+                      - text: "original artifact text"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{first.taskId}}"
+          - id: changed
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                messageId: "core-idem-004-{{seed.key}}"
+                parts:
+                  - text: "tck-user-artifact-echo idem-004 create with one artifact"
+              artifactUpdates:
+                - artifact:
+                    artifactId: "core-idem-004-input"
+                    parts:
+                      - text: "revised artifact text"
+            expect_error:
+              message:
+                type: string
+          - id: get
+            operation: get_task
+            params:
+              id: "{{first.taskId}}"
+            expect:
+              status: 200
+              body:
+                id: "{{first.taskId}}"
+            assertions:
+              - id: keeps-original-artifact
+                description: "The rejected resend did not change the client-written artifact"
+                source: "{{get.response}}"
+                any:
+                  path: "artifacts[*]"
+                  match:
+                    artifactId: "core-idem-004-input"
+                    parts:
+                      - text: "original artifact text"
+      - id: CORE-IDEM-005
+        name: "A repeated messageId is recognized before its stale ifGenerationMatch is checked"
+        description: >
+          Generation-ordering regression for the rule in 3.3.1 that the
+          repeat check runs before ifGenerationMatch is evaluated. The
+          scenario was proposed by suirindo on #1987; this test is the
+          engineering implementation of that scenario. A guarded message
+          is accepted against the generation current at its first send
+          and advances the task's generation, so the guard value it
+          carried is stale from then on. An identical retry of that
+          message, carrying the same messageId and the same original
+          ifGenerationMatch, is a repeat: the agent must return the
+          original task, unchanged, and must not reject it with
+          TaskGenerationMismatchError and must not execute it a second
+          time (a second execution would advance the generation again).
+          A newly admitted message under a fresh messageId that carries
+          the same stale guard is not a repeat, so the guard still
+          applies to it and it is rejected. As a control, the same fresh
+          message with the task's current generation is accepted, so the
+          rejection can only be down to the generation.
+        spec_ref: "docs/specification.md#331-idempotency"
+        level: should
+        min_spec_version: "1.1"
+        tags: [idempotency, generation, tentative]
+        requires_behaviors: [tck-multi-turn]
+        steps:
+          - id: seed
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-complete-task idem-005 seed"
+            capture:
+              key: "task.id"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: {type: string}
+          - id: turn1
+            description: "Creates the task the guarded message will act on, and records the generation that message will name."
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                parts:
+                  - text: "tck-multi-turn idem-005 generation ordering"
+            expect:
+              status: 200
+              body:
+                task:
+                  status:
+                    state: TASK_STATE_INPUT_REQUIRED
+                  generation: {gte: 1}
+            capture:
+              taskId: task.id
+              generation: task.generation
+          - id: first
+            description: "The guarded first send: its ifGenerationMatch matches the task, so it is accepted and advances the generation, making the guard value stale."
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                taskId: "{{turn1.taskId}}"
+                messageId: "core-idem-005-{{seed.key}}"
+                parts:
+                  - text: "here is more input"
+              configuration:
+                ifGenerationMatch: "{{turn1.generation}}"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{turn1.taskId}}"
+                  generation: {gt: "{{turn1.generation}}"}
+            capture:
+              taskId: "task.id"
+              generation: "task.generation"
+          - id: retry
+            description: "Identical retry: same messageId and the same, now stale, ifGenerationMatch. The repeat check runs first, so this returns the original task with its generation unchanged instead of a TaskGenerationMismatchError."
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                taskId: "{{turn1.taskId}}"
+                messageId: "core-idem-005-{{seed.key}}"
+                parts:
+                  - text: "here is more input"
+              configuration:
+                ifGenerationMatch: "{{turn1.generation}}"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{first.taskId}}"
+                  generation:
+                    gte: "{{first.generation}}"
+                    lte: "{{first.generation}}"
+          - id: fresh-stale
+            description: "Negative control: a fresh messageId carrying the same stale guard is a new message, not a repeat, so the guard is evaluated and rejects it."
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                taskId: "{{turn1.taskId}}"
+                messageId: "core-idem-005-fresh-{{seed.key}}"
+                parts:
+                  - text: "input guarded by a stale generation"
+              configuration:
+                ifGenerationMatch: "{{turn1.generation}}"
+            expect_error:
+              error_type: TaskGenerationMismatchError
+          - id: current
+            operation: get_task
+            params:
+              id: "{{turn1.taskId}}"
+            expect:
+              status: 200
+              body:
+                generation: {gte: 1}
+            capture:
+              generation: generation
+          - id: control
+            description: "Positive control: the same fresh message, under its own messageId, with the task's current generation is accepted, so the fresh-stale rejection was down to the generation alone."
+            operation: send_message
+            params:
+              message:
+                role: ROLE_USER
+                taskId: "{{turn1.taskId}}"
+                messageId: "core-idem-005-control-{{seed.key}}"
+                parts:
+                  - text: "input guarded by a stale generation"
+              configuration:
+                ifGenerationMatch: "{{current.generation}}"
+            expect:
+              status: 200
+              body:
+                task:
+                  id: "{{turn1.taskId}}"
